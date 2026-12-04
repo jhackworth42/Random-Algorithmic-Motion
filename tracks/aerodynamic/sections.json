@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "source_audio_sha256": "c977dc63dc0bb8974015e111fc77d3757f450b5af997ef449b8c3fa08cbee97d",
+  "features_sha256": "4c90dcf47ce459274dd0cb546fe2691735a0f7b379a666ee6f170ca12aceddf4",
+  "duration": 212.54666666666665,
+  "boundary_status": "candidates_for_listening_review",
+  "method": {
+    "input": "Music Measure Lab chroma/log-spectrum self-similarity",
+    "window_s": 4,
+    "min_spacing_s": 9,
+    "min_novelty": 0.1,
+    "min_prominence": 0.06
+  },
+  "sections": [
+    {
+      "id": "section-01",
+      "source_start": 0.0,
+      "source_end": 16.0,
+      "boundary_novelty": null,
+      "median_rms_dbfs": -24.122,
+      "median_attacks_per_s": 0.0,
+      "median_centroid_hz": 1053.561,
+      "median_harmonic_change": 0.025
+    },
+    {
+      "id": "section-02",
+      "source_start": 16.0,
+      "source_end": 63.0,
+      "boundary_novelty": 0.3903,
+      "median_rms_dbfs": -14.321,
+      "median_attacks_per_s": 7.0,
+      "median_centroid_hz": 6649.457,
+      "median_harmonic_change": 0.062
+    },
+    {
+      "id": "section-03",
+      "source_start": 63.0,
+      "source_end": 82.5,
+      "boundary_novelty": 0.3619,
+      "median_rms_dbfs": -14.759,
+      "median_attacks_per_s": 8.0,
+      "median_centroid_hz": 5233.533,
+      "median_harmonic_change": 0.124
+    },
+    {
+      "id": "section-04",
+      "source_start": 82.5,
+      "source_end": 94.0,
+      "boundary_novelty": 0.1968,
+      "median_rms_dbfs": -14.416,
+      "median_attacks_per_s": 8.0,
+      "median_centroid_hz": 5226.937,
+      "median_harmonic_change": 0.155
+    },
+    {
+      "id": "section-05",
+      "source_start": 94.0,
+      "source_end": 109.75,
+      "boundary_novelty": 0.2433,
+      "median_rms_dbfs": -12.684,
+      "median_attacks_per_s": 8.0,
+      "median_centroid_hz": 6142.627,
+      "median_harmonic_change": 0.101
+    },
+    {
+      "id": "section-06",
+      "source_start": 109.75,
+      "source_end": 148.75,
+      "boundary_novelty": 0.1003,
+      "median_rms_dbfs": -12.553,
+      "median_attacks_per_s": 8.0,
+      "median_centroid_hz": 5634.235,
+      "median_harmonic_change": 0.083
+    },
+    {
+      "id": "section-07",
+      "source_start": 148.75,
+      "source_end": 170.5,
+      "boundary_novelty": 0.3957,
+      "median_rms_dbfs": -18.05,
+      "median_attacks_per_s": 8.0,
+      "median_centroid_hz": 1356.011,
+      "median_harmonic_change": 0.298
+    },
+    {
+      "id": "section-08",
+      "source_start": 170.5,
+      "source_end": 203.5,
+      "boundary_novelty": 0.3136,
+      "median_rms_dbfs": -14.251,
+      "median_attacks_per_s": 8.0,
+      "median_centroid_hz": 1719.977,
+      "median_harmonic_change": 0.156
+    },
+    {
+      "id": "section-09",
+      "source_start": 203.5,
+      "source_end": 212.54666666666665,
+      "boundary_novelty": 0.2745,
+      "median_rms_dbfs": -28.697,
+      "median_attacks_per_s": 0.0,
+      "median_centroid_hz": 1209.93,
+      "median_harmonic_change": 0.014
+    }
+  ]
+}

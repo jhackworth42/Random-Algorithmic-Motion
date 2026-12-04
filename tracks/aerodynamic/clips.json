@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "source_audio_sha256": "c977dc63dc0bb8974015e111fc77d3757f450b5af997ef449b8c3fa08cbee97d",
+  "clips": {
+    "opening": {"label": "Quiet opening", "source_start": 0.0, "source_end": 16.0},
+    "first-transition": {"label": "First rhythmic entrance", "source_start": 12.0, "source_end": 26.0},
+    "stage-reference": {"label": "Recurring lead / wispy stage reference", "source_start": 62.7744, "source_end": 78.399648},
+    "post-lead": {"label": "Louder post-lead passage", "source_start": 94.0, "source_end": 109.75},
+    "late-shift": {"label": "Late tonal and texture shift", "source_start": 148.75, "source_end": 164.75},
+    "late-return": {"label": "Late rise in level", "source_start": 168.0, "source_end": 184.0},
+    "ending": {"label": "Quiet ending", "source_start": 200.0, "source_end": 212.54666666666665}
+  }
+}
