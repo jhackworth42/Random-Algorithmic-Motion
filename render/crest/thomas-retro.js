@@ -36,7 +36,12 @@ function drawThomasRetro(canvas, t, drives) {
   function stroke(path, tint, gain, weight = 0.004) {
     if (gain < 0.012) return;
     ctx.strokeStyle = tint;
-    ctx.globalAlpha = Math.min(1, gain);
+    if (gain > 0.23) {
+      ctx.globalAlpha = Math.min(0.25, gain * 0.23);
+      ctx.lineWidth = weight * 4;
+      ctx.stroke(path);
+    }
+    ctx.globalAlpha = Math.min(1, gain * 1.28);
     ctx.lineWidth = weight;
     ctx.stroke(path);
   }
@@ -48,7 +53,7 @@ function drawThomasRetro(canvas, t, drives) {
 
   // Retain a legible brow, jaw and side modules while leaving the face open.
   THOMAS_FRAME.forEach((path, i) => {
-    stroke(path, introTint, 0.13 + bass * 0.16 + bell * (i === 2 ? 0.41 : 0.24), 0.006);
+    stroke(path, introTint, 0.18 + bass * 0.21 + bell * (i === 2 ? 0.41 : 0.24), 0.006);
     stroke(path, '#edf5ff', 0.11 + bell * 0.3, 0.0024);
   });
 
@@ -56,12 +61,12 @@ function drawThomasRetro(canvas, t, drives) {
     for (const side of [-1, 1]) {
       for (let strand = 0; strand < 12; strand++) {
         const u = strand / 11;
-        const bend = 0.12 * Math.sin(phase * 2 + u * 5);
+        const bend = 0.19 * Math.sin(phase * 2 + u * 5);
         const path = new Path2D();
         path.moveTo(side * (0.12 + u * 0.44), -0.77 + u * 0.13);
         path.bezierCurveTo(side * (0.88 + bend), -0.63, side * (0.98 - u * 0.37), 0.27,
                            side * (0.55 + bend * 0.6 - u * 0.14), 0.59 + u * 0.12);
-        stroke(path, introTint, (0.19 + 0.22 * u) * (bell + bass), 0.002);
+        stroke(path, introTint, (0.23 + 0.28 * u) * (bell + bass), 0.002);
       }
     }
   }
@@ -75,9 +80,9 @@ function drawThomasRetro(canvas, t, drives) {
     const riffGlow = (riff?.gain || 0) * Math.exp(-Math.abs(col - nearest) / 2.1);
     const gain = Math.max(cell, riffGlow);
     if (gain < 0.02) continue;
-    ctx.globalAlpha = gain * 0.77;
+    ctx.globalAlpha = Math.min(1, gain * 1.15);
     ctx.fillStyle = riffGlow > cell ? warm : color;
-    ctx.fillRect(x - 0.018, -0.075 - cell * 0.10, 0.036, 0.018 + cell * 0.18);
+    ctx.fillRect(x - 0.018, -0.075 - cell * 0.10, 0.036, 0.021 + Math.max(cell * 0.18, riffGlow * 0.055));
   }
 
   const last = EL.lead ? lastNote(t) : -1;
@@ -105,7 +110,7 @@ function drawThomasRetro(canvas, t, drives) {
           path.moveTo(x * 0.6, -0.67);
           path.quadraticCurveTo(x + v * 0.08, -0.07, x * 0.78, 0.58);
         }
-        stroke(path, noteColor, gain * (0.32 + 0.43 * v), 0.003 + 0.003 * v);
+        stroke(path, noteColor, gain * (0.32 + 0.43 * v), 0.004 + 0.004 * v);
       }
     }
   }
