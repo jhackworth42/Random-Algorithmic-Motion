@@ -39,3 +39,49 @@ function drawThomasPlate(x,w,h,D,o,t){
   }
   x.restore();
 }
+
+const stereoCue = THOMAS.stereo;
+const stereoFrames = Uint8Array.from(atob(stereoCue.data), c=>c.charCodeAt(0));
+function stereoIndex(t){return Math.max(0,Math.round(t*stereoCue.fps))*2*stereoCue.bands;}
+function visorLevel(t){
+  const start=stereoIndex(t);
+  return gate('Hats',t)*Math.max(0,...stereoFrames.subarray(start,start+2*stereoCue.bands))/255;
+}
+function visorStroke(R,left,right,height,level,color){
+  for(let i=0;i<16;i++){
+    const q=visorPt(left+(right-left)*i/15,height);
+    R.th[i]=q[0];R.ph[i]=q[1];
+  }
+  R.poly(R.th,R.ph,16,null,level,.008,color,1);
+}
+function drawSyncedVisor(R,t){
+  if(!EL.hats)return;
+  const gateValue=gate('Hats',t),start=stereoIndex(t);
+  for(let side=0;side<2;side++)for(let band=0;band<stereoCue.bands;band++){
+    const amp=gateValue*(stereoFrames[start+side*stereoCue.bands+band]||0)/255;
+    if(amp<.08)continue;
+    const u=(side===0?-1:1)*(.065+band*.11);
+    const q0=visorPt(u,.66),q1=visorPt(u,.66-1.28*amp);
+    R.th[0]=q0[0];R.ph[0]=q0[1];R.th[1]=q1[0];R.ph[1]=q1[1];
+    R.poly(R.th,R.ph,2,null,.35+.8*amp,.009,side,1);
+  }
+}
+// Match three measured low attacks at the opening of a groove bar.
+const beatLane=new Map();
+for (const sec of SECS.filter(s=>['Beat enters','Full groove','Beat returns','Full groove II','Outro groove'].includes(s[1]))){
+  for(let bar=sec[2];bar<=sec[3];bar++){
+    const start=T0+(bar-1)*4*B;
+    const hits=[0,.75,1.5].map(offset=>BB.find(([t])=>Math.abs(t-start-offset*B)<.065));
+    if(hits.every(Boolean))hits.forEach((hit,i)=>beatLane.set(hit,i));
+  }
+}
+function drawBrim(R,t){
+  if(!EL.kick||CTRL.pulse!=='brim')return;
+  for(const hit of recentBig(t,.20,0)){
+    const lane=beatLane.get(hit);
+    if(lane===undefined&&hit[1]<CTRL.th)continue;
+    const u=lane===undefined?0:(lane-1)*.56;
+    const k=hit[1]*Math.exp(-(t-hit[0])/.064);
+    visorStroke(R,u-.15,u+.15,.97,k*1.55,lane===undefined?0:lane);
+  }
+}
