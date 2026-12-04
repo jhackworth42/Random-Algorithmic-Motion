@@ -75,11 +75,16 @@ button,input{font:inherit;color:inherit}
   @media (max-width:860px){.stk{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="stk">
-  <div class="look" id="lookD"><canvas id="cD"></canvas><div class="cap"><b>D · Stacked</b><span id="nowD"></span></div></div>
+  <div class="look" id="lookD"><canvas id="cD"></canvas><div class="cap"><b id="stackedTitle">Thomas · Retro</b><span id="nowD"></span></div></div>
   <div>
     <h2>Stacked: one element per layer</h2>
     <p class="lead2">Each part of the song drives one visual element, and only that one. An element comes in when its layer does, so the helmet builds the way the track does. Solo a row to watch a single movement on its own.</p>
+    <div class="bar">
+      <label for="stackedForm">Form</label>
+      <select id="stackedForm"><option value="thomas">Thomas · Retro</option><option value="crest">Crest · Original</option></select>
+    </div>
     <div id="elmap"></div>
+    <div class="bar" id="riffJumps" hidden></div>
     <div class="bar"><button class="btn sm on" id="harmT">Harmony color: on</button><button class="btn sm" id="allOn">All on</button></div>
     <p class="lead2" style="margin-top:12px">Harmony isn't a layer of its own: it's the notes all the parts make together. So instead of driving one element, it sets the color of every element, blending between your four stage-look palettes as the notes change. The intro stays bell-gold until the groove arrives.</p>
   </div>

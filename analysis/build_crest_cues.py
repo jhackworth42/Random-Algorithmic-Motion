@@ -9,7 +9,8 @@ Kick and hi-hat signals use only the percussive part of the sound, so fast tonal
     --stage-look tracks/aerodynamic/stage-look.json \
     --out work/aerodynamic/crest-cues.json
 """
-import argparse, json
+import argparse, hashlib, json
+from pathlib import Path
 import numpy as np, librosa
 
 def main():
@@ -18,6 +19,11 @@ def main():
     ap.add_argument('--stage-look', required=True); ap.add_argument('--out', required=True)
     a = ap.parse_args()
     au = json.load(open(a.authored)); look = json.load(open(a.stage_look))
+    with Path(a.audio).open('rb') as source:
+        audio_hash = hashlib.file_digest(source, 'sha256').hexdigest()
+    if audio_hash != au['source_audio_sha256']:
+        ap.error('the recording does not match the authored Crest clock')
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     B = 60 / au['bpm']; T0 = au['t0']
     y, sr = librosa.load(a.audio, sr=22050, mono=True)
     hop = 245; Dc = librosa.stft(y, n_fft=2048, hop_length=hop); S = np.abs(Dc)
@@ -118,7 +124,7 @@ def main():
                 acc[st] += kfl[w].max() + 0.6 * hfl[w].max() + 0.6 * cfl[w].max()
         steps[name] = [round(float(x), 2) for x in acc / acc.max()]
 
-    out = {'fps': 30, 'dur': round(float(n / fps), 2), 'bpm': au['bpm'], 't0': T0, 'bells': au['bells'], 'sections': au['sections'],
+    out = {'source_audio_sha256': audio_hash, 'fps': 30, 'dur': round(float(n / fps), 2), 'bpm': au['bpm'], 't0': T0, 'bells': au['bells'], 'sections': au['sections'],
            'level': q(level), 'bass': q(bass), 'kick': q(kick), 'hat': q(hat), 'mid': q(mid), 'lead': q(lead), 'leadOn': q(lead_on),
            'bins': [q(r) for r in bins16], 'bins32': [q(r) for r in bins32], 'chroma': [q(r) for r in C],
            'bigbeats': bigbeats, 'leadNotes': lead_notes, 'steps': steps, 'layers': layers, 'loops': loops, 'nbars': nbars,

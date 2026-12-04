@@ -203,6 +203,25 @@ window.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(
 // jump chips
 const JUMP=[['Bell intro',0],['Pickup',13.5],['Beat enters',S1-1],['Full groove',S2-1],['Solo',S3-1.5],['Beat returns',SECS[4][0]-1]];
 JUMP.forEach(([n,t])=>{const b=document.createElement('button');b.className='btn';b.textContent=n;b.onclick=()=>{seek(t);if(!playing)setPlay(true);};$('jumps').appendChild(b);});
+// The form switch auditions the same score and transport.
+$('stackedForm').onchange=e=>{
+  $('stackedTitle').textContent=e.target.value==='thomas'?'Thomas · Retro':'D · Stacked';
+};
+for(const riff of COVERAGE?.auditions || []){
+  const button=document.createElement('button');
+  button.className='btn sm';
+  button.textContent=riff.label+' · '+fmt(riff.start);
+  button.onclick=()=>{seek(Math.max(0,riff.start-0.8));if(!playing)setPlay(true);};
+  $('riffJumps').appendChild(button);
+  $('riffJumps').hidden=false;
+}
+function renderStacked(t,n,form=$('stackedForm').value){
+  if(form==='crest'){render($('cD'),DD,lookD,t,n);return;}
+  DRV=drives(t);
+  const riff=EL.lead?thomasRiffDrive(t):null;
+  if(secAt(t)[1]!=='Solo')DRV.lead=riff?.gain || 0;
+  drawThomasRetro($('cD'),t,DRV);
+}
 // view toggle
 [['All three','all'],['A','A'],['B','B'],['C','C']].forEach(([l,v],i)=>{const b=document.createElement('button');b.className='btn'+(i===0?' on':'');b.textContent=l;
   b.onclick=()=>{document.querySelectorAll('#view .btn').forEach(x=>x.classList.toggle('on',x===b));for(const k of['A','B','C'])$('look'+k).hidden=!(v==='all'||v===k);$('stage').classList.toggle('one',v!=='all');sizeAll();};$('view').appendChild(b);});
@@ -287,18 +306,22 @@ function loop(){
   const t=curT(),n=now();setAudio(t);
   if(!$('lookA').hidden){render($('cA'),DA,lookA,t,n);}
   if(!$('lookB').hidden){render($('cB'),DB,lookB,t,n);}
-  render($('cD'),DD,lookD,t,n);
+  renderStacked(t,n);
   ELS.forEach(e=>{const m=document.getElementById('m_'+e.k);if(m)m.style.width=(EL[e.k]?Math.min(1,DRV[e.k]||0)*100:0)+'%';});
   if(!$('lookC').hidden){render($('cC'),DC,lookC,t,n);}
   drawArr(t);
   const s=secAt(t);$('clock').textContent=`${fmt(t)} · bar ${Math.max(1,bar(t))} · ${s[1]}`;
-  $('nowA').textContent=`${DA.pal.name} · ${s[1]}`;$('nowB').textContent=`${DB.pal.name} · ${s[1]}`;$('nowC').textContent=`Harmony colors · ${s[1]}`;$('nowD').textContent=(ELS.filter(e=>EL[e.k]&&(DRV[e.k]||0)>0.05).map(e=>e.name).join(' + ')||'—')+((DRV.lead||0)>0.05&&EL.lead?` · lead ${BATTLE.mode==='lr'?(BATTLE.side?'right':'left'):BATTLE.mode==='ud'?(BATTLE.side?'down':'up'):'sideways '+(BATTLE.side%12+1)} · ${HK[BATTLE.key]} color`:'');
+  $('nowA').textContent=`${DA.pal.name} · ${s[1]}`;$('nowB').textContent=`${DB.pal.name} · ${s[1]}`;$('nowC').textContent=`Harmony colors · ${s[1]}`;$('nowD').textContent=(ELS.filter(e=>EL[e.k]&&(DRV[e.k]||0)>0.05).map(e=>e.name).join(' + ')||'—')+((DRV.lead||0)>0.05&&EL.lead&&$('stackedForm').value==='crest'?` · lead ${BATTLE.mode==='lr'?(BATTLE.side?'right':'left'):BATTLE.mode==='ud'?(BATTLE.side?'down':'up'):'sideways '+(BATTLE.side%12+1)} · ${HK[BATTLE.key]} color`:'');
+  if($('stackedForm').value==='thomas'){
+    const riff=EL.lead?thomasRiffDrive(t):null;
+    $('nowD').textContent=riff?.label || s[1];
+  }
   $('ph').style.left=`${t/DUR*100}%`;
   if(!audio&&playing&&t>=DUR-0.1){playing=false;clockT=0;sync();}
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__seek=seek;window.__render=(id,t)=>{setAudio(t);const m={cA:[DA,lookA],cB:[DB,lookB],cC:[DC,lookC],cD:[DD,lookD]}[id];render(document.getElementById(id),m[0],m[1],t,t);};window.__EL=EL;
+window.__seek=seek;window.__render=(id,t,form)=>{setAudio(t);if(id==='cD'){renderStacked(t,t,form);return;}const m={cA:[DA,lookA],cB:[DB,lookB],cC:[DC,lookC],cD:[DD,lookD]}[id];render(document.getElementById(id),m[0],m[1],t,t);};window.__EL=EL;
 }
 </script>
 </body>

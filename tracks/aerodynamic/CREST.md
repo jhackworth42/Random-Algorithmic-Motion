@@ -53,3 +53,25 @@ What the analysis found in the solo (1:02.7–1:33.9): with percussive and tonal
 Chord and note weights are template estimates on chroma, in line with the roadmap's note on pitch and chord labels.
 
 Open questions are tracked in [docs/CREST-TODO.md](../../docs/CREST-TODO.md).
+
+## Thomas · Retro and riff review
+
+The stacked stage defaults to a hand-drawn Thomas silhouette with a dark face, segmented visor, silver filaments and 24 Hz strand motion. Use the form selector to compare it with the original Crest stage on the same clock. The Thomas preview uses the existing battle during the authored solo. The separate riff auditions light individual visor cells at measured attack candidates. When the mixed recording has a clear dominant pitch class immediately after an attack, it positions the cell. Otherwise the accent is centered. Existing harmony weights continue to set color and describe estimated chord palettes.
+
+Add `librosa` to the dependencies for the Crest cue builder. To add the riff auditions to the page, run the following after building the cues. Use the original Music Measure Lab feature archive, or regenerate the section index from your own matching feature archive first.
+
+```sh
+python analysis/build_crest_coverage.py \
+  --features work/aerodynamic/features.npz \
+  --index tracks/aerodynamic/sections.json \
+  --score tracks/aerodynamic/crest-score.json \
+  --cues work/aerodynamic/crest-cues.json \
+  --out work/aerodynamic/crest-coverage.json
+
+python render/crest/build_page.py \
+  --cues work/aerodynamic/crest-cues.json \
+  --coverage work/aerodynamic/crest-coverage.json \
+  --out work/aerodynamic/crest-thomas-retro.html
+```
+
+The report includes every authored Crest section and every independent Lab boundary, with nearby flags grouped together. It records attack counts and changes in level, spectral centroid and harmonic change. The three audition windows use local attack strength so quieter material can register. The attacks and pitch classes are estimates from the mix and need a listening pass before they become final cues. The HTML is standalone. Load the matching audio on your device for synced playback.
