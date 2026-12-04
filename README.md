@@ -6,6 +6,7 @@ Generative light studies built around the structure of a recording. The first pi
 
 - [Roadmap and design decisions](docs/ROADMAP.md) records the existing work, the common pipeline, and what to build next.
 - [Aerodynamic track guide](tracks/aerodynamic/README.md) lists the nine candidate sections and the first clips to audition.
+- [Crest light system](tracks/aerodynamic/CREST.md): an original helmet form driven by one shared score, with one visual element per layer of the track and harmony as color. Open questions are in [docs/CREST-TODO.md](docs/CREST-TODO.md).
 - [Track section data](tracks/aerodynamic/sections.json) and [editable clip labels](tracks/aerodynamic/clips.json) use absolute seconds in the source recording.
 
 ## Measure once, work on one clip at a time

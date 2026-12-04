@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crest Track Choreography</title>
+<style>
+/* VOICE: a show-control cue sheet — precise, dark, quiet type.
+   IDEA: a lighting desk run-sheet: the track's structure on a timeline, two helmet looks running against it.
+   PICTURE: two live helmets side by side, playing in sync with the track.
+   COLOUR and TYPE: black stage, white type; colour comes only from the light; Helvetica-style grotesk.
+   LAYOUT: transport, stage, timeline, then one card per section with its rhythm grid and recommendations. */
+:root{color-scheme:dark;--bg:#000;--ink:#f2f4f8;--mute:#8b9099;--dim:#4a4e56;--line:#1d2024}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+  .band{padding:24px max(3vw,16px)}
+  h1{font-weight:400;font-size:clamp(24px,3vw,34px);line-height:1.05}
+  .sub{color:var(--mute);font-size:14px;margin-top:8px;max-width:78ch}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+  .btn{background:none;border:1px solid #2b2e34;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:#555}.btn:focus-visible{outline:2px solid #c3d4f2;outline-offset:2px}
+  .btn.on{background:var(--ink);color:#000;border-color:var(--ink)}
+  #clock{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;min-width:210px}
+  .note{color:var(--dim);font-size:12.5px;margin-top:10px}
+  .ctl label{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;flex-wrap:wrap}
+  .ctl select{background:#0b0c0f;border:1px solid #2b2e34;border-radius:8px;padding:8px 10px;font-size:16px;min-height:40px;color:var(--ink)}
+  .ctl input[type=range]{width:150px;accent-color:#c3d4f2;min-height:32px}
+  #thN{font-variant-numeric:tabular-nums;font-size:12px}
+</style>
+<div class="band">
+  <h1>CREST × AERODYNAMIC / CHOREOGRAPHY</h1>
+  <p class="sub">The structure of your track, mapped from its audio: a 123 BPM grid, the bell strikes, and where each layer comes in up to the solo. Three looks run off the same score: <b>A</b> flashes with the bells and builds layer by layer, <b>B</b> is locked to the beat grid, and <b>C</b> is the radio: a dark helmet whose visor is a rainbow graphic equalizer, with colors following the harmony.</p>
+  <div class="bar">
+    <label class="btn" for="file">♫ Load your track</label><input type="file" id="file" accept="audio/*" hidden>
+    <button class="btn" id="play">▶ Play</button>
+    <button class="btn" id="restart">⟲ Start</button>
+    <span id="clock">0:00.0 · bar 1 · Bell intro</span>
+  </div>
+  <div class="bar" id="jumps"></div>
+  <div class="bar ctl">
+    <label>Visor <select id="cVis"><option value="auto">As choreographed</option><option value="eq">Stereo EQ (32 bands)</option><option value="chroma">Harmony bars (12 notes)</option><option value="seq">Step sequencer</option><option value="wave">Oscilloscope</option></select></label>
+    <label>Colors <select id="cCol"><option value="section">Section palettes</option><option value="harmony">Harmony shift</option></select></label>
+    <label>Outside pulse <select id="cPul"><option value="both">Halo + shockwave</option><option value="halo">Halo</option><option value="shock">Shockwave</option><option value="off">Off</option></select></label>
+    <label>Big-beat threshold <input type="range" id="cTh" min="20" max="95" value="55"><span id="thN"></span></label>
+  </div>
+  <p class="note" id="srcnote">No audio loaded: the visuals still run from the track's timing data. Load the MP3 to hear it in sync. It stays on your device.</p>
+</div>
+
+<style>
+  .stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,28px);padding:0 max(3vw,16px)}
+  .stage.one{grid-template-columns:minmax(0,640px);justify-content:center}
+  .look canvas{display:block;width:100%;aspect-ratio:1/1;background:#000;border:1px solid var(--line);border-radius:4px}
+  .look .cap{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px;flex-wrap:wrap}
+  .look .cap span{color:var(--mute);font-size:13px}
+  .view{display:flex;gap:6px;padding:14px max(3vw,16px) 0}
+  @media (max-width:980px){.stage{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:640px){.stage{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .stk{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:clamp(16px,3vw,40px);padding:6px max(3vw,16px) 30px;align-items:start}
+  .stk h2{padding:0}
+  .stk .lead2{color:var(--mute);font-size:14px;margin:8px 0 16px;max-width:62ch}
+  .el{display:grid;grid-template-columns:12px minmax(0,1fr) 90px auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .el .dot{width:12px;height:12px;border-radius:50%}
+  .el .nm{font-size:15px}.el .nm span{display:block;color:var(--mute);font-size:12.5px}
+  .el .m{height:8px;background:#15171b;border-radius:4px;overflow:hidden}.el .m i{display:block;height:100%;width:0;border-radius:4px}
+  .el.off .nm,.el.off .dot{opacity:.3}
+  .btn.sm{min-height:34px;padding:6px 11px;font-size:12px}
+  @media (max-width:860px){.stk{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="stk">
+  <div class="look" id="lookD"><canvas id="cD"></canvas><div class="cap"><b>D · Stacked</b><span id="nowD"></span></div></div>
+  <div>
+    <h2>Stacked: one element per layer</h2>
+    <p class="lead2">Each part of the song drives one visual element, and only that one. An element comes in when its layer does, so the helmet builds the way the track does. Solo a row to watch a single movement on its own.</p>
+    <div id="elmap"></div>
+    <div class="bar"><button class="btn sm on" id="harmT">Harmony color: on</button><button class="btn sm" id="allOn">All on</button></div>
+    <p class="lead2" style="margin-top:12px">Harmony isn't a layer of its own: it's the notes all the parts make together. So instead of driving one element, it sets the color of every element, blending between your four stage-look palettes as the notes change. The intro stays bell-gold until the groove arrives.</p>
+  </div>
+</div>
+<div class="view" id="view"></div>
+<div class="stage" id="stage">
+  <div class="look" id="lookA"><canvas id="cA"></canvas><div class="cap"><b>A · Bell flash, layered</b><span id="nowA"></span></div></div>
+  <div class="look" id="lookB"><canvas id="cB"></canvas><div class="cap"><b>B · Beat grid</b><span id="nowB"></span></div></div>
+  <div class="look" id="lookC"><canvas id="cC"></canvas><div class="cap"><b>C · Radio</b><span id="nowC"></span></div></div>
+</div>
+
+<style>
+  .tl{padding:28px max(3vw,16px) 8px}
+  .tlw{position:relative;height:74px;cursor:pointer;user-select:none;touch-action:none}
+  .seg{position:absolute;top:18px;height:40px;border-radius:3px;overflow:hidden;font-size:11px;color:#000;padding:3px 6px;white-space:nowrap}
+  .bell{position:absolute;top:8px;width:2px;height:58px;background:#ffd36b}
+  .ph{position:absolute;top:0;width:2px;height:74px;background:#fff;box-shadow:0 0 8px #fff}
+  .lvl{position:absolute;left:0;right:0;top:18px;height:40px;pointer-events:none;mix-blend-mode:multiply}
+  .tlk{display:flex;justify-content:space-between;color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums;margin-top:4px}
+  .legend{color:var(--mute);font-size:12px;margin-top:8px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+</style>
+<div class="tl">
+  <div class="tlw" id="tl"><canvas class="lvl" id="lvl"></canvas><div class="ph" id="ph"></div></div>
+  <div class="tlk"><span>0:00</span><span id="tend"></span></div>
+  <div class="legend"><i style="background:#ffd36b"></i>bell strike<i style="background:#555"></i>loudness inside each section · click or drag to seek</div>
+</div>
+
+<style>
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px;padding:24px max(3vw,16px) 30px}
+  .card{border:1px solid var(--line);border-radius:8px;padding:20px;background:#050607}
+  .card h3{font-weight:500;font-size:19px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+  .card h3 span{color:var(--mute);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+  .what{color:#c9ccd2;font-size:14px;margin:10px 0 14px}
+  .grid16{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:4px 0 4px}
+  .grid16 i{height:22px;border-radius:2px;background:#fff}
+  .g16l{display:flex;justify-content:space-between;color:var(--dim);font-size:11px;margin-bottom:14px}
+  .rec{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px 10px;font-size:13.5px;margin-top:8px}
+  .rec b{font-weight:600}.rec .k{color:var(--mute)}
+  .why{color:var(--mute);font-size:13px;margin-top:10px}
+  .jump{margin-top:12px}
+  h2{font-weight:400;font-size:24px;padding:20px max(3vw,16px) 0}
+  .later{padding:10px max(3vw,16px) 70px;color:var(--mute);font-size:14px;max-width:90ch}
+  .later li{margin:6px 0 6px 18px}
+</style>
+<style>
+  .arrw{padding:8px max(3vw,16px) 10px}
+  .arrg{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 10px}
+  .arrl{display:grid;grid-template-rows:repeat(5,1fr) 26px;font-size:12px;color:var(--mute);align-items:center}
+  #arr{width:100%;height:430px;display:block;cursor:pointer}
+  .arrw p{color:var(--mute);font-size:14px;max-width:80ch;margin-top:12px}
+  .arrw ul{color:var(--mute);font-size:14px;max-width:80ch;margin:8px 0 0 18px}
+</style>
+<h2>How the track stacks</h2>
+<div class="arrw">
+  <canvas id="arr" aria-label="Layer and note map by bar"></canvas>
+  <p>Each column is one bar. The top rows show how present each instrument layer is, and the arrow names the element it drives in look D. The 12 note rows below them show the harmony: how strongly each note sounds across the whole bar, from all parts together. That drives color rather than an element, with the highest note (B) at the top; each note keeps its own color, the same one it has in the Harmony bars visor. The bottom row gives each bar a letter by its harmony and timbre; a grey letter repeats the bar before it. Click anywhere to jump there.</p>
+  <ul>
+    <li><b>Bars 1–8:</b> a 2-bar bell loop (A B, three times), then a pickup bar.</li>
+    <li><b>Bars 9–25:</b> one bar-long groove loop (D) repeats 17 times. Drums and hats come in at bar 9, then the full kick and bass stack on at bar 17 while the loop stays the same.</li>
+    <li><b>Bars 33–48, the lead:</b> two 4-bar phrases (F G H I twice, then J G K L twice), sharing the G bar.</li>
+    <li><b>Bars 49–56:</b> a 4-bar loop (M M M D) that recalls the groove bar.</li>
+    <li><b>Notes:</b> where the loop letters repeat, the note columns repeat too. That's the same pattern the colors follow, so each loop gets a stable color identity.</li>
+  </ul>
+  <p>So most of the song is a few loops with layers switched on and off, and the visuals can do the same: one look per loop, with the layer rows acting as on/off switches for its light layers.</p>
+</div>
+<h2>The patterns, section by section</h2>
+<div class="cards" id="cards"></div>
+<div class="later" id="later"></div>
+<script>
+"use strict";
+{

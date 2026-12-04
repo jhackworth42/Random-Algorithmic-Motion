@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "source_audio_sha256": "c977dc63dc0bb8974015e111fc77d3757f450b5af997ef449b8c3fa08cbee97d",
+  "note": "Authored timing for the Crest choreography: one shared clock, bell strikes and bar-aligned sections. Edit here, then rebuild the cues and page.",
+  "bpm": 123.047,
+  "t0": 0.312,
+  "bells": [0.31, 4.23, 8.13, 12.04],
+  "sections": [
+    [0.31, "Bell intro", 1, 8], [15.91, "Beat enters", 9, 16], [31.52, "Full groove", 17, 32],
+    [62.72, "Solo", 33, 48], [93.92, "Beat returns", 49, 56], [109.52, "Full groove II", 57, 72],
+    [140.7, "Breakdown", 73, 88], [171.9, "Outro groove", 89, 104], [203.5, "End", 105, 106]
+  ],
+  "step_sections": {"intro": [1, 8], "enter": [9, 16], "groove": [17, 32], "solo": [33, 48]},
+  "groove_reference_bars": [17, 32]
+}
