@@ -880,6 +880,7 @@ function renderDesign(D,canvas,now){
   const mo=D.spec.motion,yaw=mo==='still'?0:mo==='turn'?(now-T0)*0.3+D.yawPh:D.yawAmp*Math.sin((now-T0)*D.yawSp+D.yawPh);
   const pitch=mo==='still'?0.05:0.05+0.04*Math.sin((now-T0)*0.23+D.yawPh);
   ctx2.globalCompositeOperation='source-over';ctx2.globalAlpha=1;ctx2.fillStyle='#000';ctx2.fillRect(0,0,W,H);
+  if(canvas.id==='bc')mixerDraw(ctx2,W,H,true);
   const R=REN;R.begin(ctx2,W,H,yaw,pitch,D);
   R.gain=(1-re*0.45+re*(0.35*AUD.level+0.45*AUD.kick))*D.pgain;
   D.inst.draw(R,t);R.layer=0;
@@ -997,6 +998,145 @@ $('bpm').onchange=e=>{const v=Math.max(70,Math.min(180,+e.target.value||124));co
 let taps=[];$('tap').onclick=()=>{const n=performance.now()/1000;taps=taps.filter(x=>n-x<3);taps.push(n);
   if(taps.length>=3){const iv=(taps[taps.length-1]-taps[0])/(taps.length-1),v=Math.round(60/iv);if(v>=70&&v<=180){$('bpm').value=v;AUD.bpm=v;if(AUD.src==='clock'){clockB0=Math.round(AUD.beat);clockT0=n;}}}};
 
+// Shared by the Crest gallery and the Thomas gallery build. Custom beats use a 16th-note grid.
+const bankKey='ram-component-library-v1';
+const outputs=['Floor grid','Wireframe tunnel','Color bloom','Edge chase','Outer ring','Brim','Jaw filaments','Visor cells','Lead wings'];
+const patterns={
+  'Four on the floor':'1000100010001000','Offbeat hats':'0010001000100010',
+  'Backbeat clap':'0000100000001000','Eighth notes':'1010101010101010',
+  'Sixteenths':'1111111111111111','Breakdown downbeat':'1000000000000000',
+  'Three-hit pickup':'1001001000000000','Riser roll':'1000101011111111'
+};
+const MEASURED_GRIDS={"intro": [1.0, 0.2, 0.17, 0.15, 0.12, 0.13, 0.11, 0.11, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.09, 0.1], "enter": [1.0, 0.27, 0.63, 0.45, 0.52, 0.34, 0.76, 0.3, 0.48, 0.37, 0.57, 0.28, 0.6, 0.3, 0.49, 0.23], "groove": [0.86, 0.3, 0.63, 0.43, 1.0, 0.35, 0.76, 0.35, 0.49, 0.32, 0.54, 0.28, 0.83, 0.25, 0.46, 0.26], "solo": [0.8, 0.79, 0.77, 0.97, 0.81, 0.7, 0.97, 0.73, 0.85, 0.85, 1.0, 0.73, 0.87, 0.78, 0.94, 0.85]};
+const voices=['kick','hat','clap','bass','rise'];
+const scoreAvailable=typeof THOMAS!=='undefined';
+const sourceNames=()=>['Kick','Hats','Bass','Mix level','Mids','Highs',...Object.keys(patterns),
+  ...(scoreAvailable?['Bell strikes','Solo lead','Big beats',...music.layers.map(l=>'Tonal '+l.id)]:[])];
+const lane=(src,fx,color)=>({src,fx,color,on:true});
+let routes=[lane('Kick','Floor grid','#427efa'),lane('Hats','Brim','#9abfff'),lane('Bass','Jaw filaments','#d5a4ff')];
+let bank={mixes:{},beats:{},sections:{},voices:{}};
+try {const raw=localStorage.getItem(bankKey);if(raw)bank=JSON.parse(raw);}catch{}
+bank.voices ||= {};
+for(const [name,steps] of Object.entries(bank.beats))if(/^[01]{16}$/.test(steps))patterns[name]=steps;
+const groovePatterns=Object.fromEntries(Object.entries(MEASURED_GRIDS).map(([key,grid])=>['Aerodynamic · '+key,grid]));
+Object.assign(patterns,groovePatterns);
+function mixerTime(){return scoreAvailable&&scored&&audioEl ? audioEl.currentTime : null;}
+function mixerBeat(){const t=mixerTime();return t===null?AUD.beat:Math.max(0,(t-.312)*123.047/60);}
+function mixerValue(src){
+  const t=mixerTime(), step=mixerBeat()*4;
+  if(Object.hasOwn(patterns,src)){
+    const grid=patterns[src],base=Math.floor(step);
+    for(let age=0;age<16;age++){const gain=Number(grid[(base-age+16)%16]);if(gain>0.02)return gain*Math.exp(-(age+step-base)*1.8);}
+    return 0;
+  }
+  if(t!==null){
+    const frame=Math.floor(t*music.fps);
+    const envelope={Kick:music.kick,Hats:music.hats,Bass:music.bass}[src];
+    if(envelope)return Number(envelope[frame]||0)/9;
+    if(src==='Bell strikes'){const hit=music.bells.findLast(x=>x<=t);return hit===undefined?0:Math.exp(-(t-hit)*3);}
+    if(src==='Solo lead'||src==='Big beats'){
+      const hit=(src==='Solo lead'?music.lead:music.bigbeats).findLast(x=>x[0]<=t);
+      return hit?hit[1]*Math.exp(-(t-hit[0])*9):0;
+    }
+    if(src.startsWith('Tonal ')){
+      const layer=music.layers.find(l=>'Tonal '+l.id===src);
+      return layer?.windows.some(([a,b])=>t>=a&&t<b)?Number(layer.gain[Math.floor(t/music.step)]||0)/9:0;
+    }
+  }
+  return {Kick:AUD.kick,Hats:AUD.hat,Bass:AUD.bass,'Mix level':AUD.level,Mids:AUD.mid,Highs:AUD.high}[src]||0;
+}
+function mixerDraw(ctx,w,h,background){
+  const beat=mixerBeat(), phase=(beat/8)%1;
+  ctx.save();ctx.scale(w,h);ctx.globalCompositeOperation='screen';
+  for(const route of routes){
+    if(!route.on||background!==(outputs.indexOf(route.fx)<4))continue;
+    const energy=Math.min(1,mixerValue(route.src));if(energy<.015)continue;
+    ctx.globalAlpha=energy*.82;ctx.lineWidth=.0025;ctx.strokeStyle=ctx.fillStyle=route.color;
+    ctx.beginPath();
+    switch(route.fx){
+      case 'Floor grid':
+        for(let i=-8;i<=8;i++){ctx.moveTo(.5,.65);ctx.lineTo(.5+i*.21,1);}
+        for(let i=0;i<10;i++){const y=.65+.35*((i+phase)/10)**2;ctx.moveTo(0,y);ctx.lineTo(1,y);}break;
+      case 'Wireframe tunnel':
+        for(let i=0;i<7;i++){const r=.12+((i+phase)/7)**1.6;ctx.moveTo(.5,.51-r);ctx.lineTo(.5+r,.51+r*.62);ctx.lineTo(.5-r,.51+r*.62);ctx.closePath();}break;
+      case 'Color bloom':{
+        const wash=ctx.createRadialGradient(.5,.55,.07,.5,.55,.56+energy*.17);
+        wash.addColorStop(0,route.color+'10');wash.addColorStop(.68,route.color+'88');wash.addColorStop(1,route.color+'00');
+        ctx.fillStyle=wash;ctx.fillRect(0,0,1,1);break;}
+      case 'Edge chase':
+        for(let i=0;i<20;i++){const y=i/20;ctx.globalAlpha=energy*((1+Math.cos(2*Math.PI*(y-phase)))/2)**4;ctx.fillRect(.035,y,.09,.005);ctx.fillRect(.875,1-y,.09,.005);}break;
+      case 'Brim':ctx.moveTo(.26,.55);ctx.quadraticCurveTo(.5,.57,.74,.55);break;
+      case 'Jaw filaments':
+        for(let i=0;i<10;i++){const d=i*.002;ctx.moveTo(.32,.68+d);ctx.bezierCurveTo(.42,.81+d,.58,.81+d,.68,.68+d);}break;
+      case 'Outer ring':ctx.ellipse(.5,.53,.38+.055*(1-energy),.44+.04*(1-energy),0,0,2*Math.PI);break;
+      case 'Visor cells':
+        for(let i=0;i<18;i++){const h=.006+.039*energy*(.4+.6*Math.abs(Math.sin(i*.75+beat)));ctx.fillRect(.28+i*.025,.55-h,.016,h);}break;
+      case 'Lead wings':{const sign=Math.floor(beat*2)%2?1:-1;for(let i=0;i<9;i++){ctx.moveTo(.5+sign*.11,.44+i*.006);ctx.quadraticCurveTo(.5+sign*.36,.45,.5+sign*.18,.68+i*.005);}break;}
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function setupMixer(){
+  const panel=document.createElement('section');panel.id='mixPanel';
+  panel.innerHTML='<h2>Beat & mix library</h2><div id="mixRows"></div><button id="mixAdd">Add routing</button><details><summary>Beat designer</summary><label>Load beat <select id="beatLoad"></select></label><label>Name <input id="beatName" placeholder="My pickup"></label><div id="beatSteps"></div><label>Sound <select id="beatVoice"></select></label><button id="beatHear">Hear beat</button><button id="beatKeep">Save beat</button></details><div><label>Mix name <input id="mixName" placeholder="Midnight groove"></label><button id="mixKeep">Save mix</button><label>Recall <select id="mixRecall"></select></label></div><div id="sectionBinding"></div><button id="mixExport">Export library</button><label>Import library <input id="mixImport" type="file" accept=".json"></label><p id="mixMsg" role="status"></p>';
+  $('recipe').after(panel);
+  const css=document.createElement('style');css.textContent='#mixPanel{padding:14px 0;border-block:1px solid #34373c;font-size:13px}#mixPanel h2{font-size:18px;margin:0 0 10px}#mixPanel button,#mixPanel select,#mixPanel input{background:#111419;color:#eee;border:1px solid #444a54;border-radius:5px;padding:5px;margin:3px}#mixPanel details{margin:10px 0}#beatSteps{display:flex;flex-wrap:wrap}#beatSteps button{width:22px;min-height:23px;margin:1px;padding:0}#beatSteps button[aria-pressed=true]{background:#8bc8ff;color:#09121a}#mixRows>div{display:flex;align-items:center;flex-wrap:wrap}#mixRows select{max-width:37%}#mixPanel label,#mixPanel summary{color:#b4bdc6}';document.head.append(css);
+  function tell(s){$('mixMsg').textContent=s;}
+  function persist(){try{localStorage.setItem(bankKey,JSON.stringify(bank));return true;}catch{tell('Browser storage unavailable. Export your library to keep it.');return false;}}
+  function select(names,value){const el=document.createElement('select');names.forEach(n=>el.add(new Option(n)));el.value=value;return el;}
+  function renderRows(){
+    $('mixRows').replaceChildren(...routes.map((r,i)=>{
+      const row=document.createElement('div'),on=document.createElement('input'),src=select(sourceNames(),r.src),fx=select(outputs,r.fx),color=document.createElement('input'),rm=document.createElement('button');
+      on.type='checkbox';on.checked=r.on;on.setAttribute('aria-label','Enable routing '+(i+1));src.setAttribute('aria-label','Beat source');fx.setAttribute('aria-label','Light component');color.type='color';color.value=r.color;color.setAttribute('aria-label','Light color');rm.textContent='×';rm.setAttribute('aria-label','Remove routing '+(i+1));
+      on.onchange=()=>r.on=on.checked;src.onchange=()=>r.src=src.value;fx.onchange=()=>r.fx=fx.value;color.oninput=()=>r.color=color.value;rm.onclick=()=>{routes.splice(i,1);renderRows();};row.append(on,src,' → ',fx,color,rm);return row;
+    }));
+  }
+  function list(){const el=$('mixRecall');el.replaceChildren(new Option('Choose a mix',''));Object.keys(bank.mixes).forEach(n=>el.add(new Option(n)));}
+  function recall(n){const m=bank.mixes[n];if(!m)return;routes=structuredClone(m.routes);setSpec(m.look);$('mixName').value=n;$('mixRecall').value=n;renderRows();}
+  $('mixAdd').onclick=()=>{routes.push(lane('Offbeat hats','Edge chase','#8fb8ee'));renderRows();};
+  $('mixKeep').onclick=()=>{const n=$('mixName').value.trim();if(!n||n in Object.prototype)return tell('Give the mix a name.');bank.mixes[n]={look:{...spec},routes:structuredClone(routes)};list();$('mixRecall').value=n;if(persist())tell('Saved '+n);};
+  $('mixRecall').onchange=e=>recall(e.target.value);
+  const bits=Array.from(patterns['Four on the floor'],c=>c==='1');
+  bits.forEach((v,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-pressed',v);b.onclick=()=>{bits[i]=!bits[i];b.setAttribute('aria-pressed',bits[i]);};$('beatSteps').append(b);});
+  function listBeats(){const el=$('beatLoad');el.replaceChildren(new Option('Choose a grid',''));Object.keys(patterns).forEach(n=>el.add(new Option(n)));}
+  $('beatLoad').onchange=e=>{const name=e.target.value;if(!name)return;const grid=patterns[name];$('beatName').value=name;$('beatVoice').value=bank.voices[name]||'kick';bits.forEach((_,i)=>{bits[i]=Number(grid[i])>=.5;$('beatSteps').children[i].setAttribute('aria-pressed',bits[i]);});};
+  listBeats();
+  voices.forEach(v=>$('beatVoice').add(new Option(v)));
+  $('beatHear').onclick=()=>{ctx();const sp=60/AUD.bpm/4,start=actx.currentTime+.04,v=$('beatVoice').value;bits.forEach((on,i)=>{if(on)hit(v,start+i*sp,v==='bass'?55:i/16);});tell('Playing one bar');};
+  $('beatKeep').onclick=()=>{const n=$('beatName').value.trim();if(!n||n in Object.prototype||sourceNames().includes(n)&&!Object.hasOwn(bank.beats,n))return tell('Choose a unique beat name.');if(!bits.some(Boolean))return tell('Enable at least one step.');bank.voices[n]=$('beatVoice').value;bank.beats[n]=patterns[n]=bits.map(Number).join('');listBeats();renderRows();if(persist())tell(n+' is available in every source picker.');};
+  if(scoreAvailable){
+    const el=$('sectionBinding'),sel=select(music.sections.map(s=>s[1]),music.sections[0][1]),bind=document.createElement('button');bind.textContent='Assign saved mix';el.append(sel,bind);
+    bind.onclick=()=>{const n=$('mixRecall').value;if(!n)return tell('Select a saved mix first.');bank.sections[sel.value]=n;if(persist())tell(n+' assigned to '+sel.value);};
+    let previous=null;setInterval(()=>{const t=mixerTime();const section=t===null?null:(music.sections.findLast(s=>s[0]<=t)||music.sections[0])[1];if(section!==previous){previous=section;if(section&&bank.sections[section])recall(bank.sections[section]);}},100);
+  }
+  $('mixExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,...bank},null,2)],{type:'application/json'}));a.download='ram-beat-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+  $('mixImport').onchange=async e=>{
+    try{
+      const data=JSON.parse(await e.target.files[0].text());
+      const record=v=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>k.trim()&&!(k in Object.prototype));
+      if(data.version!==1||![data.beats,data.mixes,data.sections].every(record))throw Error();
+      for(const [k,v] of Object.entries(data.beats))if(typeof v!=='string'||!/^[01]{16}$/.test(v)||sourceNames().includes(k)&&!Object.hasOwn(bank.beats,k))throw Error();
+      const known=[...sourceNames(),...Object.keys(data.beats),'Bell strikes','Solo lead','Big beats',...Array.from({length:6},(_,i)=>'Tonal '+(i+1))];
+      for(const m of Object.values(data.mixes)){
+        const s=m.look;
+        if(!s||!FAMS.includes(s.fam)||!Object.hasOwn(PALS,s.pal)||!Object.hasOwn(VISORS,s.visor)||!Object.hasOwn(CMODES,s.cmode)||!Object.hasOwn(MOTIONS,s.motion)||!Number.isInteger(s.v)||s.v<1||s.v>8||!(s.react>=0&&s.react<=1)||!Array.isArray(m.routes)||!m.routes.every(r=>known.includes(r.src)&&outputs.includes(r.fx)&&/^#[0-9a-f]{6}$/i.test(r.color)&&typeof r.on==='boolean'))throw Error();
+      }
+      if(Object.values(data.sections).some(n=>!Object.hasOwn(data.mixes,n)))throw Error();
+      if(data.voices&&(!record(data.voices)||Object.entries(data.voices).some(([k,v])=>!Object.hasOwn(data.beats,k)||!voices.includes(v))))throw Error();
+      Object.assign(bank.voices,data.voices);Object.assign(bank.beats,data.beats);Object.assign(patterns,data.beats);Object.assign(bank.mixes,data.mixes);Object.assign(bank.sections,data.sections);list();listBeats();renderRows();if(persist())tell('Imported library');
+    }catch{tell('Could not import this library.');}e.target.value='';
+  };
+  const starters=[
+    ['Groove grid','strands','ice',[lane('Kick','Floor grid','#4b82ff'),lane('Hats','Brim','#c2edff'),lane('Bass','Jaw filaments','#9077fe')]],
+    ['Breakdown bloom','contours','ice',[lane('Mids','Color bloom','#616ec8'),lane('Aerodynamic · intro','Visor cells','#a9d8ff')]],
+    ['Outro tunnel','rings','red',[lane('Kick','Wireframe tunnel','#fa5149'),lane('Bass','Outer ring','#ffb143'),lane('Offbeat hats','Edge chase','#ed774d')]]
+  ];
+  for(const [name,fam,pal,layers] of starters) bank.mixes[name] ||= {look:{...spec,fam,pal},routes:layers};
+  list();renderRows();
+}
+
+setupMixer();
 /* ================= frame loop ================= */
 setSpec({});refreshLibs(null);buildPicks();
 window.addEventListener('resize',()=>{sizeCanvas($('bc'));tiles.forEach(t=>sizeCanvas(t.c));});
@@ -1009,6 +1149,7 @@ function loop(ms){
   if($('bpm')!==document.activeElement&&AUD.src==='track')$('bpm').value=AUD.bpm;
   if($('bc').width<2)sizeCanvas($('bc'));
   renderDesign(BD,$('bc'),now);
+  const mainCanvas=$('bc');mixerDraw(mainCanvas.getContext('2d'),mainCanvas.width,mainCanvas.height,false);
   const vis=tiles.filter(t=>t.vis);const st=performance.now();
   for(let k=0;k<vis.length;k++){const t=vis[(rr+k)%vis.length];if(t.c.width<2)sizeCanvas(t.c);renderDesign(t.D,t.c,now);
     if(performance.now()-st>10){rr=(rr+k+1)%Math.max(1,vis.length);break;}}
