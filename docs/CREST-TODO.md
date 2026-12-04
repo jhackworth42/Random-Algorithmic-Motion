@@ -9,7 +9,8 @@ Open questions for the Crest light system on Aerodynamic. Not in progress yet.
 
 ## Lead
 
-- [ ] Review the battle (left-right ×2, up-down ×2 per 4-bar phrase, every two beats) against the audio. Should the switch follow half-bars, or the lead's own phrase accents?
+- [ ] Review the per-note battle against the audio: left/right for two bars, top/bottom for one, sideways for one. Should the split follow the phrase grid, or the lead's own phrase accents?
+- [ ] The lead notes come from the full mix (about 3.9 per beat in the solo). Compare with the Music Measure Lab onset candidates and keep whichever list matches the audible notes better.
 - [ ] Decide how the battle colors work: the current chord's color against the previous one, or two fixed sides that trade places.
 - [ ] Confirm the lead stays dark until 1:02.7. There is a tonal riff around 0:16 that could get its own small element.
 

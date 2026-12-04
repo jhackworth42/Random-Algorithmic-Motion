@@ -45,7 +45,7 @@ The page holds timing data only. Load the recording in the page to hear it in sy
 | Kick | Pulse rings outside the helmet |
 | Hi-hats | Radio visor, treble bands only |
 | Bass | A few wisps that sway with the bass; nothing fills the helmet before the lead |
-| Lead | Battle fill from the solo: in each 4-bar phrase, two bars swing left-right and two bars swing up-down, every two beats. The lit half takes the color of the chord sounding now; the other half keeps the previous color, dimmed |
+| Lead | Battle, one hit per lead note from the solo on (note timing only, not pitch). In each 4-bar phrase: bars 1–2 trade left/right on every note, bar 3 trades top/bottom, bar 4 steps a band sideways across the helmet. Each hit takes the color of the chord under it, and the last two hits fade behind it. No trails outside the helmet |
 | Harmony | Not an element: it colors all of them |
 
 What the analysis found in the solo (1:02.7–1:33.9): with percussive and tonal parts separated, the kick sits at about 6% of its groove level and only light percussion remains in the highs, about a third of the groove level. Most of the busy high end there is the lead itself.

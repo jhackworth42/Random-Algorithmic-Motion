@@ -56,6 +56,14 @@ def main():
     e = np.log1p(en(900, 4000, SH) * 40)
     lead = np.clip((sm(e, 5) - np.percentile(e, 30)) / (np.percentile(e, 99) - np.percentile(e, 30)), 0, 1)
     lf = flux(900, 4000, SH); lf = lf / np.percentile(lf, 99.5); lead_on = envelope(lf, 1, 10, 0.35)
+    # one event per lead note from the solo on: timing and strength only (no pitch)
+    Dn = librosa.stft(y, n_fft=2048, hop_length=128); Hn, _ = librosa.decompose.hpss(Dn, margin=3.0); SHn = np.abs(Hn); fpn = sr / 128
+    Xn = np.log1p(SHn[(f >= 900) & (f < 4000)] * 10); fln = np.concatenate([[0], np.maximum(0, np.diff(Xn, axis=1)).sum(0)]); fln /= np.percentile(fln, 99.5)
+    en_n = np.convolve(np.log1p(SHn[(f >= 900) & (f < 4000)].mean(0) * 40), np.ones(15) / 15, 'same')
+    lead_n = np.clip((en_n - np.percentile(en_n, 30)) / (np.percentile(en_n, 99) - np.percentile(en_n, 30)), 0, 1)
+    pkn = librosa.util.peak_pick(fln, pre_max=5, post_max=5, pre_avg=20, post_avg=20, delta=0.06, wait=int(0.07 * fpn))
+    solo_t = next(s_[0] for s_ in au['sections'] if s_[1] == 'Solo')
+    lead_notes = [[round(float(p / fpn), 3), round(float(min(1, fln[p])), 2)] for p in pkn if p / fpn >= solo_t - 0.05 and lead_n[p] > 0.3]
     # spectra
     def logbins(k, top):
         edges = 40 * np.power(top / 40, np.arange(k + 1) / k)
@@ -113,7 +121,7 @@ def main():
     out = {'fps': 30, 'dur': round(float(n / fps), 2), 'bpm': au['bpm'], 't0': T0, 'bells': au['bells'], 'sections': au['sections'],
            'level': q(level), 'bass': q(bass), 'kick': q(kick), 'hat': q(hat), 'mid': q(mid), 'lead': q(lead), 'leadOn': q(lead_on),
            'bins': [q(r) for r in bins16], 'bins32': [q(r) for r in bins32], 'chroma': [q(r) for r in C],
-           'bigbeats': bigbeats, 'steps': steps, 'layers': layers, 'loops': loops, 'nbars': nbars,
+           'bigbeats': bigbeats, 'leadNotes': lead_notes, 'steps': steps, 'layers': layers, 'loops': loops, 'nbars': nbars,
            'notes': [[round(float(x), 2) for x in notes[:, i]] for i in range(12)],
            'harmony': {'keys': names, 'w': [''.join(str(int(round(x * 9))) for x in Ws[:, i]) for i in range(len(names))], 'palettes': look['palettes']}}
     json.dump(out, open(a.out, 'w'), separators=(',', ':'))

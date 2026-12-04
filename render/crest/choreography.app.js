@@ -109,7 +109,7 @@ const ELS=[
   {k:'kick',layer:'Kick',name:'Kick',to:'Pulse rings outside the helmet',c:'#ff5a7a'},
   {k:'hats',layer:'Hats',name:'Hi-hats',to:'Radio visor (treble bands only)',c:'#cfe0ff'},
   {k:'bass',layer:'Bass',name:'Bass',to:'Shell motion: a few wisps sway with the bass',c:'#ffb13b'},
-  {k:'lead',layer:'Lead',name:'Lead',to:'Battle fill: half the helmet swings left-right, then up-down, every two beats, in the color of the chord being played',c:'#c77dff'}];
+  {k:'lead',layer:'Lead',name:'Lead',to:'Battle: every lead note is one hit. Per 4-bar phrase: left-right for two bars, up-down for one, then a band steps sideways. Each hit takes the chord color',c:'#c77dff'}];
 const EL={bell:1,kick:1,hats:1,bass:1,lead:1,harmony:1};
 (()=>{const L=new Array(CUES.nbars).fill(0);CUES.bells.forEach(b=>{const i=Math.floor((b-T0+0.05)/(4*B));if(i>=0&&i<L.length)L[i]=1;});CUES.layers.Bell=L;})();
 function gate(layer,t){const L=CUES.layers[layer];const bt=(t-T0)/(4*B),b=Math.max(0,Math.floor(bt)),f=bt-b;let v=L[Math.min(L.length-1,b)]||0;
@@ -118,36 +118,39 @@ function cumOf(str,scale){const c=new Float32Array(str.length+1);for(let i=0;i<s
 const CUMB=cumOf(CUES.bass,2.2),CUML=cumOf(CUES.lead,3.0);
 const ph=(c,t)=>{const x=t*FPS,i=Math.max(0,Math.min(c.length-2,Math.floor(x)));return c[i]+(c[i+1]-c[i])*(x-i);};
 function bellE(t){let last=-99;for(const b of CUES.bells)if(b<=t)last=b;return t-last<9?Math.exp(-(t-last)/1.2):0;}
-function drives(t){return{bell:bellE(t),kick:AUD.kick,hats:AUD.hat,bass:AUD.bass*gate('Bass',t),harmony:Math.max(gate('Hats',t),gate('Bass',t)),lead:smooth(0.22,0.55,lerpv(CUES.lead,t))*smooth(S3-0.25,S3+0.1,t)*(0.55+0.45*lerpv(CUES.leadOn,t))};}
+function drives(t){return{bell:bellE(t),kick:AUD.kick,hats:AUD.hat,bass:AUD.bass*gate('Bass',t),harmony:Math.max(gate('Hats',t),gate('Bass',t)),lead:(()=>{const i=lastNote(t);return i<0?0:Math.min(1,Math.sqrt(LN[i][1])*Math.exp(-(t-LN[i][0])/0.15));})()};}
 
 /* bass: a few wisps that sway, so nothing fills the helmet before the lead arrives */
 function bassWisps(R,t,k,p){const th=R.th,ph=R.ph,I=R.I,N=16,M=30;
   for(let i=0;i<N;i++){const t0=-PI+TAU*(i+0.5)/N+0.12*Math.sin(i*2.3),ct=Math.cos(t0)*1.6,st=Math.sin(t0)*1.6;
     for(let j=0;j<M;j++){const u=j/(M-1),pp=0.05+u*(PHIMAX*0.92);th[j]=t0+0.55*Math.pow(u,0.8)*noise3(ct+p,st,pp*2.2);ph[j]=pp;I[j]=(1-0.85*smooth(0.65,1,u))*(0.6+0.4*Math.sin(pp*6-p*2+i));}
     R.poly(th,ph,M,I,k,0.005,i%3,0);}}
-/* lead battle: in each 4-bar lead phrase, two bars swing left-right, two bars swing up-down, every two beats.
-   The lit half takes the colour of the chord sounding now; the other half keeps the previous colour, dimmed. */
-const LEAD0=S3; // phrase grid anchored on the first bar of the solo
+/* lead battle, one hit per lead note (timing only).
+   In each 4-bar lead phrase: bars 1-2 trade left/right on every note, bar 3 trades top/bottom,
+   bar 4 steps a band sideways across the helmet. Each hit takes the color of the chord under it. */
+const LEAD0=S3,LN=CUES.leadNotes||[];
 function domKey(beat){let best=0,bv=-1;HK.forEach((k,j)=>{const v=val(CUES.harmony.w[j],Math.max(0,Math.floor(beat)));if(v>bv){bv=v;best=j;}});return best;}
+(()=>{let seg='',k=0;for(const nt of LN){const inP=((((nt[0]-LEAD0)/B)%16)+16)%16,ph=Math.floor((nt[0]-LEAD0)/(16*B)),
+  mode=inP<8?'lr':inP<12?'ud':'side',id=ph+mode;if(id!==seg){seg=id;k=0;}nt[2]=mode;nt[3]=k++;nt[4]=domKey((nt[0]-T0)/B);}})();
 const BATTLE={side:0,mode:'lr',key:0,prevKey:0};
-function leadBattle(R,t,k,on){
-  const bt=(t-LEAD0)/B;if(bt<0)return;const inP=((bt%16)+16)%16,half=Math.floor(inP/2),mode=inP<8?'lr':'ud',side=half%2;
-  const hb=Math.floor(bt/2)*2,key=domKey((t-T0)/B),prevKey=domKey((LEAD0-T0)/B+hb-1);
-  BATTLE.side=side;BATTLE.mode=mode;BATTLE.key=key;BATTLE.prevKey=prevKey;
-  const fr=inP%2,hit=0.45+0.55*Math.exp(-fr*1.6),th=R.th,ph=R.ph,I=R.I;
-  const draw=(sd,kk,col)=>{if(kk<0.01)return;
-    if(mode==='lr'){const a0=sd?0.12:-2.35,a1=sd?2.35:-0.12;for(let i=0;i<34;i++){const a=a0+(a1-a0)*(i+0.5)/34;for(let j=0;j<28;j++){const pp=0.04+(PHIMAX-0.06)*j/27;th[j]=a+0.03*Math.sin(pp*9+t*3+i);ph[j]=pp;I[j]=0.55+0.45*Math.sin(pp*7-t*6+i*0.7);}R.poly(th,ph,28,I,kk,0.006,col,0);}}
-    else{const p0=sd?PHIMAX*0.5:0.04,p1=sd?PHIMAX-0.02:PHIMAX*0.5;for(let i=0;i<20;i++){const pp=p0+(p1-p0)*(i+0.5)/20;for(let j=0;j<60;j++){const a=-2.4+4.8*j/59;th[j]=a;ph[j]=pp+0.012*Math.sin(a*8+t*4+i);I[j]=0.55+0.45*Math.sin(a*5-t*6+i*0.9);}R.poly(th,ph,60,I,kk,0.006,col,0);}}};
-  draw(side,Math.min(1.3,k*1.4*hit*(0.6+0.4*on)),3);draw(1-side,k*0.25,4);}
+function lastNote(t){let lo=0,hi=LN.length;while(lo<hi){const m=(lo+hi)>>1;if(LN[m][0]<=t)lo=m+1;else hi=m;}return lo-1;}
+function hitRegion(R,t,nt,kk,col){if(kk<0.01)return;const th=R.th,ph=R.ph,I=R.I,mode=nt[2],k=nt[3];
+  if(mode==='lr'||mode==='side'){let a0,a1;if(mode==='lr'){const sd=k%2;a0=sd?0.12:-2.35;a1=sd?2.35:-0.12;}
+      else{const P=7,q=k%(2*P-2),pos=q<P?q:2*P-2-q,c=-2.0+4.0*pos/(P-1);a0=c-0.42;a1=c+0.42;kk=Math.min(1.4,kk*1.7);}
+    const nm=mode==='lr'?34:16;for(let i=0;i<nm;i++){const a=a0+(a1-a0)*(i+0.5)/nm;for(let j=0;j<28;j++){const pp=0.04+(PHIMAX-0.06)*j/27;th[j]=a+0.025*Math.sin(pp*9+t*3+i);ph[j]=pp;I[j]=0.6+0.4*Math.sin(pp*7-t*6+i*0.7);}R.poly(th,ph,28,I,kk,0.006,col,0);}}
+  else{const sd=k%2,p0=sd?PHIMAX*0.5:0.04,p1=sd?PHIMAX-0.02:PHIMAX*0.5;for(let i=0;i<20;i++){const pp=p0+(p1-p0)*(i+0.5)/20;for(let j=0;j<60;j++){const a=-2.4+4.8*j/59;th[j]=a;ph[j]=pp+0.012*Math.sin(a*8+t*4+i);I[j]=0.6+0.4*Math.sin(a*5-t*6+i*0.9);}R.poly(th,ph,60,I,kk,0.006,col,0);}}}
+function leadBattle(R,t,gain){const i0=lastNote(t);if(i0<0)return;
+  for(let b=0;b<3;b++){const i=i0-b;if(i<0)break;const nt=LN[i],age=t-nt[0];if(age>0.55)break;
+    PALD.c[3+b]=rgbHex(HP[HK[nt[4]]][b===0?0:1]);hitRegion(R,t,nt,gain*Math.sqrt(nt[1])*Math.exp(-age/0.15)*(b===0?1.25:0.8),3+b);
+    if(b===0){BATTLE.mode=nt[2];BATTLE.side=nt[2]==='side'?nt[3]:nt[3]%2;BATTLE.key=nt[4];}}}
 function blendHex(a,b,w){const A=hexRGB(a),Bc=hexRGB(b);return'#'+[0,1,2].map(i=>Math.round(A[i]+(Bc[i]-A[i])*w).toString(16).padStart(2,'0')).join('');}
 const PALD={name:'Stacked',c:['#ffd36b','#fff4d6','#e0a83a'],s:'#f2efe6',lensHi:'#141210',lensLo:'#020306'};const ELFLASH={k:0};
 const DD=mkD('gold','rand','eq');DD.finGlow=false;DD.palN=3;let DRV={};
 function lookD(R,t){const D=DD,d=DRV=drives(t);
-  const w=EL.harmony?d.harmony:0;PALD.c=[0,1,2].map(i=>blendHex(PALS.gold.c[i],HARM.c[i],w));PALD.lensHi=w>0.5?HARM.lensHi:'#141210';PALD.s=blendHex('#e6e2d8',HARM.c[1],w*0.85);
-  {const kc=HP[HK[BATTLE.key]][0],pc=HP[HK[BATTLE.prevKey]][1];PALD.c[3]=rgbHex(kc);PALD.c[4]=rgbHex(pc);}D.pal=PALD;D.cmode='rand';
+  const w=EL.harmony?d.harmony:0;PALD.c=[0,1,2].map(i=>blendHex(PALS.gold.c[i],HARM.c[i],w));PALD.lensHi=w>0.5?HARM.lensHi:'#141210';PALD.s=blendHex('#e6e2d8',HARM.c[1],w*0.85);D.pal=PALD;D.cmode='rand';
   if(EL.bass&&d.bass>0.01){bassWisps(R,t,0.15+0.85*d.bass,ph(CUMB,t)+t*0.05);}
-  if(EL.lead&&d.lead>0.03){leadBattle(R,t,Math.min(1.2,d.lead*1.5),lerpv(CUES.leadOn,t));R.gain=Math.min(1,d.lead);inst('D_orb','orbits',3,D).draw(R,ph(CUML,t));R.gain=1;}
-  ELFLASH.k=EL.lead?d.lead*lerpv(CUES.leadOn,t):0;
+  if(EL.lead)leadBattle(R,t,1.0);
+  ELFLASH.k=0;
   let shell=0.13;if(EL.bell&&d.bell>0.01){bellRings(R,t,1,0,true);shell+=0.85*d.bell;}
   return{shell,visor:EL.hats?'eq':'dark',flash:0,treble:EL.hats,pulseGain:EL.kick?1:0};}
 const REN=new Ren();
@@ -289,7 +292,7 @@ function loop(){
   if(!$('lookC').hidden){render($('cC'),DC,lookC,t,n);}
   drawArr(t);
   const s=secAt(t);$('clock').textContent=`${fmt(t)} · bar ${Math.max(1,bar(t))} · ${s[1]}`;
-  $('nowA').textContent=`${DA.pal.name} · ${s[1]}`;$('nowB').textContent=`${DB.pal.name} · ${s[1]}`;$('nowC').textContent=`Harmony colors · ${s[1]}`;$('nowD').textContent=(ELS.filter(e=>EL[e.k]&&(DRV[e.k]||0)>0.05).map(e=>e.name).join(' + ')||'—')+((DRV.lead||0)>0.05&&EL.lead?` · lead ${BATTLE.mode==='lr'?(BATTLE.side?'right':'left'):(BATTLE.side?'down':'up')} · ${HK[BATTLE.key]} color`:'');
+  $('nowA').textContent=`${DA.pal.name} · ${s[1]}`;$('nowB').textContent=`${DB.pal.name} · ${s[1]}`;$('nowC').textContent=`Harmony colors · ${s[1]}`;$('nowD').textContent=(ELS.filter(e=>EL[e.k]&&(DRV[e.k]||0)>0.05).map(e=>e.name).join(' + ')||'—')+((DRV.lead||0)>0.05&&EL.lead?` · lead ${BATTLE.mode==='lr'?(BATTLE.side?'right':'left'):BATTLE.mode==='ud'?(BATTLE.side?'down':'up'):'sideways '+(BATTLE.side%12+1)} · ${HK[BATTLE.key]} color`:'');
   $('ph').style.left=`${t/DUR*100}%`;
   if(!audio&&playing&&t>=DUR-0.1){playing=false;clockT=0;sync();}
   requestAnimationFrame(loop);
