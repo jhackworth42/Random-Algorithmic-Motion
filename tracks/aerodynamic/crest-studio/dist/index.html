@@ -27,8 +27,18 @@ body.crest-cinema .performance #cD,.performance:fullscreen #cD{height:min(96dvh,
 #cinemaExit{display:none;position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;background:#111b;color:#fff;border:1px solid #555;opacity:.8}
 body.crest-cinema #cinemaExit,.performance:fullscreen #cinemaExit{display:block}
 body.crest-cinema.cinema-quiet #cinemaExit{opacity:0;pointer-events:none}
+</style><style>
+.watchnav{display:flex;gap:8px;padding:12px max(3vw,16px);position:relative;z-index:4}.watchnav a{color:white;text-decoration:none}.watchnav a[aria-current=page]{background:white;color:black}
+body.watch-only{overflow:hidden;background:#000}
+body.watch-only .watchnav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:100002;justify-content:flex-end;background:transparent;transition:opacity .2s}
+body.watch-only .performance{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border:0;border-radius:0;z-index:100000;background:#000}
+body.watch-only .performance #outlineStage{width:100%;height:100%;object-fit:contain}
+body.watch-only .performance #cD{height:min(96dvh,54vw);width:auto;max-width:96vw}
+#watchPlay{display:none}
+body.watch-only #watchPlay{display:block;position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100002;background:#111d;color:white}
+body.watch-only.watch-quiet .watchnav,body.watch-only.watch-quiet #watchPlay{opacity:0;pointer-events:none}
 </style></head>
-<body>
+<body><nav class="watchnav" aria-label="Player view"><a class="btn" id="watchLink" href="?view=watch">▶ Watch</a><a class="btn" id="studioLink" href="?view=studio">Studio</a></nav><button class="btn" id="watchPlay">▶ Play</button>
 <style>
   .band{padding:24px max(3vw,16px)}
   h1{font-weight:400;font-size:clamp(24px,3vw,34px);line-height:1.05}
@@ -1740,7 +1750,13 @@ window.__seek=seek;window.__render=(id,t)=>{setAudio(t);const m={cA:[DA,lookA],c
 function reveal(){document.body.classList.remove('cinema-quiet');clearTimeout(timer);timer=setTimeout(()=>document.body.classList.add('cinema-quiet'),2800);}
 function open(){document.body.classList.add('crest-cinema');enter.setAttribute('aria-pressed','true');reveal();window.dispatchEvent(new Event('resize'));if(stage.requestFullscreen){try{Promise.resolve(stage.requestFullscreen()).catch(()=>{});}catch{}}}
 function close(){document.body.classList.remove('crest-cinema','cinema-quiet');enter.setAttribute('aria-pressed','false');clearTimeout(timer);if(document.fullscreenElement===stage)document.exitFullscreen().catch(()=>{});window.dispatchEvent(new Event('resize'));}
-enter.addEventListener('click',open);exit.addEventListener('click',e=>{e.stopPropagation();close();});stage.addEventListener('click',()=>{if(document.body.classList.contains('crest-cinema'))reveal();else open();});stage.addEventListener('pointermove',()=>{if(document.body.classList.contains('crest-cinema'))reveal();});document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)close();else window.dispatchEvent(new Event('resize'));});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('crest-cinema'))close();});
+enter.addEventListener('click',open);exit.addEventListener('click',e=>{e.stopPropagation();close();});stage.addEventListener('click',()=>{if(document.body.classList.contains('crest-cinema'))reveal();else if(!document.body.classList.contains('watch-only'))open();});stage.addEventListener('pointermove',()=>{if(document.body.classList.contains('crest-cinema'))reveal();});document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)close();else window.dispatchEvent(new Event('resize'));});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('crest-cinema'))close();});
 })();
+</script><script>
+(()=>{const b=document.body,stage=document.querySelector('#lookD .performance'),play=document.getElementById('watchPlay'),original=document.getElementById('play');let timer;const active=()=>new URLSearchParams(location.search).get('view')==='watch';
+function show(){b.classList.remove('watch-quiet');clearTimeout(timer);if(active()&&/pause/i.test(original.textContent))timer=setTimeout(()=>b.classList.add('watch-quiet'),3000);}
+function apply(){b.classList.toggle('watch-only',active());document.getElementById('watchLink').setAttribute('aria-current',active()?'page':'false');document.getElementById('studioLink').setAttribute('aria-current',active()?'false':'page');show();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}
+for(const id of ['watchLink','studioLink'])document.getElementById(id).addEventListener('click',e=>{e.preventDefault();const url=new URL(location.href);if(id==='watchLink'){url.searchParams.set('view','watch');url.hash='';}else url.searchParams.delete('view');history.pushState(null,'',url);apply();});
+play.addEventListener('click',()=>{original.click();show();});new MutationObserver(()=>{play.textContent=/pause/i.test(original.textContent)?'❚❚ Pause':'▶ Play';show();}).observe(original,{childList:true,subtree:true,characterData:true});stage.addEventListener('click',()=>{if(active()){b.classList.remove('crest-cinema','cinema-quiet');show();}});stage.addEventListener('pointermove',()=>{if(active())show();});addEventListener('popstate',apply);apply();})();
 </script></body>
 </html>
