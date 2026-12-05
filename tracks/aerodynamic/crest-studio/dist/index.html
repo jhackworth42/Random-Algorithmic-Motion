@@ -19,7 +19,15 @@ button,input{font:inherit;color:inherit}
 </style>
 <script src="stage.js"></script><script src="track-lights.js"></script><script src="star-flow.js"></script><script src="performance-rhythm.js"></script><script src="synth-cues.js"></script><script src="galaxy-visor.js"></script><script src="ear-cues.js"></script><script src="attack-cues.js"></script><script src="part-cues.js"></script><script src="audition-cues.js"></script><script src="pitches.js"></script><style>
 .cxnav{display:flex;gap:8px;margin:12px 0}.cxnav [aria-selected=true]{background:#e7e7e7;color:#101011}
-#cxLayers,#cxCatalog{max-height:48vh;overflow:auto;margin:8px 0}#cxLayers article,#cxCatalog article{border-top:1px solid #292b30;padding:9px 0}article small{display:block;color:#a1a4ad;padding:3px 0}article button{margin-right:5px}#cxFilter,#cxName,#cxRecall,article select{color:#ddd;background:#0b0d12;border:1px solid #353842;padding:7px;border-radius:4px}#cxStatus{color:#b2cddd}#cx-library h2,#cx-builder h2{padding:0}</style></head>
+#cxLayers,#cxCatalog{max-height:48vh;overflow:auto;margin:8px 0}#cxLayers article,#cxCatalog article{border-top:1px solid #292b30;padding:9px 0}article small{display:block;color:#a1a4ad;padding:3px 0}article button{margin-right:5px}#cxFilter,#cxName,#cxRecall,article select{color:#ddd;background:#0b0d12;border:1px solid #353842;padding:7px;border-radius:4px}#cxStatus{color:#b2cddd}#cx-library h2,#cx-builder h2{padding:0}</style><style>
+body.crest-cinema{overflow:hidden;overscroll-behavior:none}
+body.crest-cinema .performance,.performance:fullscreen{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;aspect-ratio:auto;z-index:99999;border:0;border-radius:0;background:#000}
+body.crest-cinema .performance #outlineStage,.performance:fullscreen #outlineStage{width:100%;height:100%;object-fit:contain}
+body.crest-cinema .performance #cD,.performance:fullscreen #cD{height:min(96dvh,54vw);width:auto;max-width:96vw}
+#cinemaExit{display:none;position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;background:#111b;color:#fff;border:1px solid #555;opacity:.8}
+body.crest-cinema #cinemaExit,.performance:fullscreen #cinemaExit{display:block}
+body.crest-cinema.cinema-quiet #cinemaExit{opacity:0;pointer-events:none}
+</style></head>
 <body>
 <style>
   .band{padding:24px max(3vw,16px)}
@@ -42,7 +50,7 @@ button,input{font:inherit;color:inherit}
   <div class="bar">
     <label class="btn" for="file">♫ Load your track</label><input type="file" id="file" accept="audio/*" hidden>
     <button class="btn" id="play">▶ Play</button>
-    <button class="btn" id="restart">⟲ Start</button>
+    <button class="btn" id="cinemaEnter" aria-pressed="false">⛶ Full screen</button><button class="btn" id="restart">⟲ Start</button>
     <button class="btn" id="still" aria-pressed="false">Still visuals</button> <span id="clock">0:00.0 · bar 1 · Bell intro</span>
   </div>
   <section style="margin:12px 0"><label>Sections & parts <select id="partSection" style="padding:5px"></select></label><div id="partRows" style="display:flex;gap:5px;flex-wrap:wrap;align-items:start;margin:8px 0"></div></section><details><summary>More jump points</summary><div class="bar" id="jumps"></div></details>
@@ -82,7 +90,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <script src="outline-stage.js"></script>
 <div class="stk">
-  <div class="look" id="lookD"><div id="auditionPanel" hidden><strong id="auditionName"></strong><div class="bar"><button class="btn" id="auditionPlay">Play</button><label hidden id="listenBox">Listen to <select id="listenMode"><option value="guide">Focused part</option><option value="mix">Full mix</option></select></label> <output id="inspectLabel">Full composition</output> <button class="btn sm" hidden id="stopInspect">Exit solo loop</button></div><label id="bassDesign" hidden>Bass design <select id="bassLook"><option value="gravity">Gravity Well · blue brim</option><option value="wisps">Original wisps</option><option value="jaw">Jawline ribbon</option><option value="coils">Earpiece coils</option><option value="strings">Crown strings</option></select></label> <output id="audioStatus" role="status"></output></div><div class="performance"><canvas id="outlineStage" width="960" height="540" aria-hidden="true"></canvas><canvas id="cD" aria-label="Crest X Aerodynamic helmet and lighting"></canvas></div><div class="cap"><b>Thomas · Stereo choreography</b><span id="nowD"></span><span id="pitchReadout"></span></div></div>
+  <div class="look" id="lookD"><div id="auditionPanel" hidden><strong id="auditionName"></strong><div class="bar"><button class="btn" id="auditionPlay">Play</button><label hidden id="listenBox">Listen to <select id="listenMode"><option value="guide">Focused part</option><option value="mix">Full mix</option></select></label> <output id="inspectLabel">Full composition</output> <button class="btn sm" hidden id="stopInspect">Exit solo loop</button></div><label id="bassDesign" hidden>Bass design <select id="bassLook"><option value="gravity">Gravity Well · blue brim</option><option value="wisps">Original wisps</option><option value="jaw">Jawline ribbon</option><option value="coils">Earpiece coils</option><option value="strings">Crown strings</option></select></label> <output id="audioStatus" role="status"></output></div><div class="performance"><button class="btn" id="cinemaExit" aria-label="Exit full screen">✕</button><canvas id="outlineStage" width="960" height="540" aria-hidden="true"></canvas><canvas id="cD" aria-label="Crest X Aerodynamic helmet and lighting"></canvas></div><div class="cap"><b>Thomas · Stereo choreography</b><span id="nowD"></span><span id="pitchReadout"></span></div></div>
   <p><a href="backgrounds.html">Compare stage backgrounds</a></p>
   <details id="cueMeter"><summary>Inspect cue timing</summary><p>Times are estimates from the included recording. Pause to inspect a frame.</p><pre id="cueTimes" style="white-space:pre-wrap"></pre></details>
   <div>
@@ -1727,5 +1735,12 @@ requestAnimationFrame(loop);
 window.__seek=seek;window.__render=(id,t)=>{setAudio(t);const m={cA:[DA,lookA],cB:[DB,lookB],cC:[DC,lookC],cD:[DD,lookD]}[id];render(document.getElementById(id),m[0],m[1],t,t);};window.__EL=EL;
 }
 </script>
-</body>
+<script>
+(()=>{const stage=document.querySelector('#lookD .performance'),enter=document.getElementById('cinemaEnter'),exit=document.getElementById('cinemaExit');let timer;
+function reveal(){document.body.classList.remove('cinema-quiet');clearTimeout(timer);timer=setTimeout(()=>document.body.classList.add('cinema-quiet'),2800);}
+function open(){document.body.classList.add('crest-cinema');enter.setAttribute('aria-pressed','true');reveal();window.dispatchEvent(new Event('resize'));if(stage.requestFullscreen){try{Promise.resolve(stage.requestFullscreen()).catch(()=>{});}catch{}}}
+function close(){document.body.classList.remove('crest-cinema','cinema-quiet');enter.setAttribute('aria-pressed','false');clearTimeout(timer);if(document.fullscreenElement===stage)document.exitFullscreen().catch(()=>{});window.dispatchEvent(new Event('resize'));}
+enter.addEventListener('click',open);exit.addEventListener('click',e=>{e.stopPropagation();close();});stage.addEventListener('click',()=>{if(document.body.classList.contains('crest-cinema'))reveal();else open();});stage.addEventListener('pointermove',()=>{if(document.body.classList.contains('crest-cinema'))reveal();});document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)close();else window.dispatchEvent(new Event('resize'));});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('crest-cinema'))close();});
+})();
+</script></body>
 </html>
