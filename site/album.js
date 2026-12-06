@@ -82,8 +82,8 @@
   const video = get("albumVideo");
   const status = get("srcnote");
   const defaultStatus = score.hasAudio
-    ? "Reference recording loaded. You can also use a local audio or video file."
-    : "The light show plays silently until you load the matching 3:32 recording. Media stays on this device.";
+    ? "Reference audio loaded."
+    : "Silent playback. Load the matching recording in Options for sound.";
   const videoClear = get("albumVideoClear");
   let videoURL;
   const showControls = [get("play"), get("restart"), get("cinemaEnter"), get("watchLink")];
