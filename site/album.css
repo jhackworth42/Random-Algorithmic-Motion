@@ -1,0 +1,120 @@
+body.album-aero, body.album-thomas {
+  --paper: #141312;
+  --rule: #35302b;
+  --silver: #f4ede0;
+  --amber: #f1ad70;
+  --muted: #b5aca3;
+  background: #0d0c0b;
+  color: var(--silver);
+}
+.album-aero { --inset: clamp(18px, 5vw, 84px); }
+.album-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 77px;
+  gap: 16px;
+  padding: 13px var(--inset, max(3vw, 16px));
+  background: #100e0d;
+  border-bottom: 1px solid var(--rule);
+}
+.album-mark {
+  color: var(--silver);
+  font: italic 950 23px/.77 "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -.095em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transform: skewX(-7deg);
+  white-space: nowrap;
+}
+.album-mark span { color: var(--amber); }
+.album-nav > nav, .album-desk-head nav { display: flex; gap: clamp(12px, 3vw, 36px); align-items: center; padding: 0; }
+.album-nav nav a, .album-desk-head button {
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 10px 0;
+  font: 650 11px/1.25 ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.album-nav nav a[aria-current="page"], .album-desk-head button[aria-pressed="true"] {
+  color: var(--amber);
+  box-shadow: inset 0 -1px var(--amber);
+}
+.album-aero:not(.watch-only) .watchnav, .album-aero.watch-only .album-nav { display: none; }
+.album-aero .band { padding: clamp(20px, 3vw, 44px) var(--inset) 13px; }
+.album-title { display: flex; gap: 20px; justify-content: space-between; align-items: end; }
+.album-kicker, .album-meta dt, .score-readouts span {
+  font: 600 11px/1.35 ui-monospace, monospace;
+  letter-spacing: .14em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+.album-title h1 {
+  font: italic 900 clamp(31px, 7.35vw, 114px)/.91 "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -.085em;
+  text-transform: uppercase;
+  margin: 8px 0 10px;
+}
+.album-credit { color: var(--muted); font-size: 13px; }
+.album-meta { display: flex; gap: clamp(14px, 2.6vw, 38px); flex: none; }
+.album-meta dd { font: 500 clamp(16px, 2vw, 25px)/1.35 ui-monospace, monospace; margin: 3px 0 0; }
+.album-meta small { font-size: .48em; color: var(--muted); }
+.album-aero .btn { color: var(--silver); border-color: var(--rule); border-radius: 4px; text-decoration: none; }
+.album-aero #play, .album-aero #watchPlay { color: #1d140d; background: var(--amber); border-color: var(--amber); min-width: 83px; justify-content: center; }
+.album-aero #srcnote, .album-aero #clock { color: var(--muted); }
+.album-aero #srcnote { margin-top: 7px; }
+.album-upload { position: relative; }
+.album-file, .album-upload input { width: 1px; height: 1px; position: absolute; overflow: hidden; clip-path: inset(50%); }
+.album-upload:focus-within, label[for="file"]:has(+ .album-file:focus-visible), .album-nav a:focus-visible,
+.album-desk button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.album-aero .album-stage { padding: 0 var(--inset); }
+.album-stage .performance { border-color: var(--rule); aspect-ratio: 2.15; max-height: 65vh; }
+.album-aero.watch-only .performance { max-height: none; }
+.album-stage .performance:has(video:not([hidden])) { cursor: default; }
+.album-stage video { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; background: #000; }
+.album-stage .cap, .album-stage-link { color: var(--muted); }
+.album-stage-link a, .album-stage a { color: var(--amber); }
+.album-aero .tl { padding: 8px var(--inset) 20px; }
+.album-aero .tlw { height: 50px; }
+.album-aero .seg, .album-aero .lvl { top: 10px; height: 28px; }
+.album-aero .bell { top: 4px; height: 40px; }
+.album-aero .ph { height: 48px; }
+.album-aero .tlk, .album-aero .legend { color: var(--muted); }
+.album-desk { margin: 10px var(--inset) 0; border-top: 1px solid var(--rule); }
+.album-desk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--rule); }
+.album-aero .album-desk h2 { padding: 14px 0; font-size: 20px; }
+.album-desk-head button { cursor: pointer; }
+.album-desk > section { padding: 24px 0; }
+.score-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.album-desk h3 { font-size: 17px; font-weight: 550; }
+.score-head label, .score-caption { color: var(--muted); font-size: 13px; }
+#albumBar { width: 72px; color: var(--silver); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px; margin-left: 5px; }
+.score-readouts, .album-features-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 15px 0; }
+.score-readouts > div, .album-features-grid label { background: var(--paper); padding: 14px; }
+.score-readouts strong { display: block; margin-top: 5px; font: 500 clamp(14px,2vw,24px)/1.3 ui-monospace, monospace; overflow-wrap: anywhere; }
+.album-features-grid meter { width: 100%; display: block; margin-top: 7px; accent-color: var(--amber); }
+.album-desk .arrw, .album-desk .cards, .album-desk .later { padding-inline: 0; }
+.album-desk .card { background: var(--paper); border-color: var(--rule); }
+.album-desk .ctl { margin-top: 0; }
+.album-desk #cxAlt > summary { margin-inline: 0 !important; }
+.album-footer { padding: 20px var(--inset); border-top: 1px solid var(--rule); color: var(--muted); font: 12px ui-monospace, monospace; }
+body.album-thomas > header.album-nav { position: relative; padding: 13px var(--inset, max(3vw, 16px)); }
+body.album-thomas > header:not(.album-nav) { background: #100e0d; }
+body.album-thomas h1 { font: italic 900 clamp(29px,5vw,68px)/.98 "Arial Black", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.08em; text-transform: uppercase; }
+@media(max-width:760px) {
+  .album-title { display: block; }
+  .album-meta { margin-top: 13px; }
+  .album-stage .performance { aspect-ratio: 16/10; }
+}
+@media(max-width:440px) {
+  .album-nav nav a, .album-desk-head button { font-size: 10px; letter-spacing: .025em; }
+  .album-mark { font-size: 18px; }
+  .album-desk-head { flex-wrap: wrap; }
+  .score-readouts, .album-features-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .score-readouts > div:last-child { grid-column: 1/-1; }
+}
+.album-aero #albumSeek { display: block; width: 100%; margin: 3px 0 5px; accent-color: var(--amber); }
