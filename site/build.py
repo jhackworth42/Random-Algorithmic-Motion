@@ -40,12 +40,10 @@ def build(output, audio, gallery_path):
     page = replace_once(page, '<body><nav class="watchnav"',
         '<body class="album-aero">' + navigation("AERO") + '<nav class="watchnav"')
     page = replace_once(page, '<h1>Crest X Aerodynamic</h1>\n  <p class="sub">Thomas front view · Aerodynamic · 123 BPM</p>',
-        """<div class="album-title"><div>
-          <p class="album-kicker">DAFT PUNK / DISCOVERY</p>
+        """<div class="album-title">
           <h1>Aerodynamic</h1>
-          <p class="album-credit">A light performance by Jack Gorman</p>
-        </div><dl class="album-meta"><div><dt>Tempo</dt><dd>123.05 <small>BPM</small></dd></div>
-        <div><dt>Duration</dt><dd>3:32</dd></div></dl></div>""")
+          <p>Daft Punk · Discovery <span aria-hidden="true">/</span> 123 BPM</p>
+        </div>""")
     start = page.index('  <section style="margin:12px 0">')
     stop = page.index('\n</div>', start)
     controls = page[start:stop]
@@ -60,9 +58,29 @@ def build(output, audio, gallery_path):
     mixer = '  <div>\n<nav class="cxnav"' + mixer
     stage = replace_once(stage, '<div class="performance">',
         '<div class="performance"><video id="albumVideo" controls playsinline hidden aria-label="Local performance video"></video>')
-    stage = replace_once(stage, '<p><a href="backgrounds.html">Compare stage backgrounds</a></p>',
-        '<p class="album-stage-link"><a href="backgrounds.html">Compare stage backgrounds</a></p>')
-    page = page[:start] + '<div class="album-stage">' + stage + '</div>' + page[end:]
+    tools_at = stage.index('  <p><a href="backgrounds.html">')
+    stage, stage_tools = stage[:tools_at], stage[tools_at:]
+    stage_tools = stage_tools.rsplit('</div>', 1)[0]
+    page = page[:start] + '<div class="album-stage">' + stage + '</div></div>' + page[end:]
+    stage_markup = page.index('<div class="album-stage">')
+    transport_start = page.index('  <div class="bar">', page.index('<div class="album-title">'))
+    transport_end = page.index('\n</div>', transport_start)
+    transport = page[transport_start:transport_end]
+    primary = '<button class="btn" id="play">▶ Play</button>'
+    fullscreen = '<button class="btn" id="cinemaEnter" aria-pressed="false">⛶ Full screen</button>'
+    advanced, status = transport.split('  <p class="note" id="srcnote"', 1)
+    advanced = advanced.replace('  <div class="bar">', '', 1).rsplit('</div>', 1)[0]
+    advanced = replace_once(advanced, primary, '')
+    advanced = replace_once(advanced, fullscreen, '')
+    advanced, clock = advanced.split('<span id="clock">', 1)
+    transport = f"""<div class="album-transport">
+      {primary}<span id="clock">{clock}
+      {fullscreen}<details class="album-options"><summary>Options</summary>
+        <div class="album-option-list">{advanced}</div>
+      </details><p class="note" id="srcnote"{status}
+    </div>"""
+    stage_end = stage_markup + len('<div class="album-stage">' + stage + '</div></div>')
+    page = page[:transport_start] + page[transport_end:stage_end] + transport + page[stage_end:]
     start = page.index('<details id="cxAlt">')
     end = page.index('<style>\n  .tl{', start)
     alternates = page[start:end]
@@ -70,37 +88,43 @@ def build(output, audio, gallery_path):
 
     start = page.index('<h2>How the track stacks</h2>')
     end = page.index('<script>\n"use strict";', start)
-    analysis = page[start:end]
+    analysis = """<div class="arrw"><canvas id="arr" aria-label="Instruments and notes by bar"></canvas>
+      <p>Five instrument rows, followed by twelve pitch classes. Select a column to hear that bar.</p>
+      </div>"""
     page = page[:start] + """<main class="album-desk" id="desk">
-      <div class="album-desk-head"><h2>Track desk</h2>
+      <div class="album-desk-head">
       <nav aria-label="Track desk panels">
         <button type="button" data-view="score" aria-pressed="true">Score</button>
         <button type="button" data-view="features" aria-pressed="false">Features</button>
         <button type="button" data-view="lighting" aria-pressed="false">Light mixer</button>
       </nav></div>
       <section id="album-score">
-        <div class="score-head"><h3>Notes &amp; harmony</h3>
+        <div class="score-head"><h2>Notes &amp; harmony</h2>
           <label>Bar <input id="albumBar" type="number" min="1" value="1"></label></div>
         <div class="score-readouts">
           <div><span>Estimated chord</span><strong id="albumChord">—</strong></div>
           <div><span>Lead attacks</span><strong id="albumLead">—</strong></div>
           <div><span>Bass notes</span><strong id="albumBass">—</strong></div>
         </div>
-        <p class="score-caption">Pitch and chord estimates from the reference recording. Select a bar to inspect it or seek in the map below.</p>
+        <p class="score-caption">Estimates from the reference recording.</p>
       """ + analysis + """</section>
       <section id="album-features" hidden>
         <h3>Recording features</h3><div class="album-features-grid" id="albumMeters"></div>
         <h3>Sections &amp; parts</h3>""" + part + """</section>
       <section id="album-lighting" hidden>
-        <div class="bar ctl">""" + settings + mixer.rsplit('</div>', 1)[0] + alternates + """</section>
-    </main><footer class="album-footer">Random Access Light · An independent visual study</footer>
+        <div class="bar ctl">""" + settings + mixer.rsplit('</div>', 1)[0] + alternates + stage_tools + """</section>
+    </main><footer class="album-footer">Random Access Light · Jack Gorman</footer>
     """ + page[end:]
 
     page = replace_once(page, '<button class="btn" id="play">▶ Play</button>',
-        """<button class="btn" id="play">▶ Play</button>
-        <label class="btn album-upload">Load video<input id="albumVideoFile" type="file" accept="video/*"></label>
+        """<button class="btn" id="play">Play</button>
         <button class="btn" id="albumVideoClear" type="button" hidden>Return to light show</button>""")
     page = replace_once(page, '♫ Load your track', 'Load audio')
+    page = replace_once(page, "const label=playing?'❚❚ Pause':'▶ Play';", "const label=playing?'Pause':'Play';")
+    page = replace_once(page, '<div class="album-option-list">', '<div class="album-option-list"><label class="btn album-upload">Load video<input id="albumVideoFile" type="file" accept="video/*"></label>')
+    page = replace_once(page, '<div class="legend"><i style="background:#ffd36b"></i>bell strike<i style="background:#555"></i>loudness inside each section · click or drag to seek</div>', '')
+    # The renderer populates these legacy cards during initialization.
+    page = replace_once(page, '<footer class="album-footer">', '<div hidden><div id="cards"></div><div id="later"></div></div><footer class="album-footer">')
     page = replace_once(page, '<div class="tlk">', '<input id="albumSeek" aria-label="Seek Aerodynamic" type="range" min="0" step="0.1"><div class="tlk">')
     page = replace_once(page, "!/INPUT|BUTTON/.test(document.activeElement.tagName)", "!document.activeElement.closest('input,button,select,a,video,summary')&&$('albumVideo').hidden")
 
