@@ -25,6 +25,8 @@ Open questions for the Crest light system on Aerodynamic. Not in progress yet.
 
 ## Measurement
 
+- [ ] Use the Event Map's timing check (`dist/event-map.html`) to set per-route offsets. Outro drums and outro bass sit about 38 ms ahead of the shared 16th grid. Kick, brim, lead and the tonal lanes sit within ±10 ms. Confirm by ear with **Hear the map** over the recording before nudging the clock.
+
 - [ ] Pick the big-beat threshold for the outside pulses (0.55 now; 127 beats pass).
 - [ ] Optional: separate stems locally (e.g. Demucs) for cleaner per-layer signals. Keep the audio outside Git.
 - [ ] Reconcile the Crest clock (`t0` 0.312 s, 123.047 BPM) with the stage-reference clip bounds (62.7744 s), about 50 ms apart at bar 33.

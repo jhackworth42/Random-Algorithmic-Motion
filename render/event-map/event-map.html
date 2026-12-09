@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crest × Aerodynamic · Event Map</title>
+<style>
+/* VOICE: a lighting desk's cue sheet. Quiet, exact, black studio.
+   IDEA: every sound in the track is a timed event; every route says which light it fires and how.
+   PICTURE: the helmet lit by the routed events, over a scrolling event timeline you can read like a score.
+   COLOUR and TYPE: near-black ground, white grotesk, monospace for times; colour only comes from the light.
+   LAYOUT: transport on top; helmet and routing side by side; timeline, cue sheet and timing check below. */
+:root{--bg:#060708;--panel:#0d0f12;--line:#23272d;--dim:#6d7680;--mute:#9aa3ad;--fg:#eef1f4;--acc:#8fd3ff;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--sans)}
+button,select,input{font:inherit;color:var(--fg);background:#13161a;border:1px solid #333a42;border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:hover{border-color:#5b6470}
+button.on,button[aria-pressed=true]{background:var(--fg);color:#000;border-color:var(--fg)}
+input[type=color]{padding:0;width:30px;height:28px;border-radius:5px}
+input[type=range]{padding:0;accent-color:var(--fg)}
+h1{font-size:15px;letter-spacing:.14em;font-weight:600;margin:0}
+h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:600;margin:0 0 10px}
+small,.dim{color:var(--dim)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:20;background:rgba(6,7,8,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 18px}
+header .grow{flex:1}
+#clock{font-family:var(--mono);font-size:15px;min-width:230px}
+#clock b{font-weight:600}
+#jumps{display:flex;flex-wrap:wrap;gap:4px;padding:8px 18px;border-bottom:1px solid var(--line)}
+#jumps button{font-size:12px;padding:3px 8px}
+main{display:grid;grid-template-columns:minmax(300px,520px) 1fr;gap:18px;padding:18px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+#stageWrap{position:sticky;top:66px;align-self:start}
+#stage{width:100%;aspect-ratio:1;display:block;background:#000;border-radius:8px}
+#firing{min-height:42px;margin-top:8px;font-size:12px;color:var(--mute)}
+#firing span{display:inline-block;margin:2px 6px 2px 0;padding:1px 7px;border-radius:10px;border:1px solid #2b3036}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.routes{display:flex;flex-direction:column;gap:8px}
+.route{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#0a0c0e}
+.route.off{opacity:.45}
+.route .row+.row{margin-top:6px}
+.route label{font-size:12px;color:var(--mute)}
+.route select{max-width:220px}
+.route .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.route .fx{display:flex;flex-wrap:wrap;gap:3px}
+.route .fx button,.route .secs button{font-size:11px;padding:1px 6px;border-radius:10px}
+.route .secs{display:flex;flex-wrap:wrap;gap:3px}
+.route input[type=number]{width:66px}
+.route .count{font-size:12px;color:var(--dim);margin-left:auto}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute)}
+#tlWrap{margin-bottom:18px}.rightcol{min-width:0}
+.route details{margin-top:6px}.route summary{font-size:12px}
+#timeline{width:100%;display:block;background:#000;border-radius:8px;cursor:crosshair}
+#overview{width:100%;height:34px;display:block;margin-top:6px;border-radius:6px;cursor:pointer;background:#000}
+#tip{position:fixed;pointer-events:none;z-index:40;background:#111418;border:1px solid #3a4149;border-radius:6px;padding:6px 8px;font:12px/1.35 var(--mono);display:none;max-width:340px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:0 18px 18px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #191c20;white-space:nowrap}
+th{color:var(--dim);font-weight:500}
+td.mono{font-family:var(--mono)}
+tr.now td{color:#fff;background:#141a20}
+.note{color:var(--mute);font-size:13px;max-width:70ch}
+#steps{display:flex;gap:2px;flex-wrap:wrap;margin:6px 0}
+#steps button{width:24px;height:24px;padding:0;font-size:10px}
+#steps button:nth-child(4n+1){margin-left:5px}
+#msg{color:var(--acc);font-size:12px;min-height:18px}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <h1>CREST × AERODYNAMIC / EVENT MAP</h1>
+  <button id="play" aria-label="Play">▶ Play</button>
+  <div id="clock" class="mono">0:00.000 · bar <b>1</b>.1.1 · Bell intro</div>
+  <label class="row dim">Speed <select id="rate"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option></select></label>
+  <button id="hear" aria-pressed="true" title="Synthesized clicks and notes for every routed event">Hear the map</button>
+  <label class="row dim" title="Shifts every event; use it to line the clicks up with the recording">Clock nudge <input id="nudge" type="number" step="5" value="0" style="width:70px"> ms</label>
+  <div class="grow"></div>
+  <label><button id="loadBtn">Load your track</button><input id="file" type="file" accept="audio/*" hidden></label>
+  <small id="trackInfo">No audio loaded · visuals run on the event clock</small>
+</header>
+<nav id="jumps" aria-label="Jump to section"></nav>
+<main>
+  <section id="stageWrap" class="panel">
+    <h2>Helmet · routed fixtures</h2>
+    <canvas id="stage" width="1040" height="1040"></canvas>
+    <div class="row" style="margin-top:8px">
+      <label class="row dim"><input type="checkbox" id="labels"> Fixture names</label>
+      <label class="row dim"><input type="checkbox" id="ghost" checked> Show unlit fixtures</label>
+    </div>
+    <div id="firing" aria-live="off"></div>
+  </section>
+  <div class="rightcol">
+<section id="tlWrap" class="panel">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px">
+    <h2 style="margin:0">Event timeline</h2>
+    <div class="row">
+      <span class="dim">Window</span>
+      <span id="zooms" class="row"></span>
+      <label class="row dim"><input type="checkbox" id="follow" checked> Follow playhead</label>
+    </div>
+  </div>
+  <canvas id="timeline" height="400"></canvas>
+  <canvas id="overview" height="34"></canvas>
+</section>
+  <section class="panel">
+    <h2>Routing · event → fixture</h2>
+    <p class="note">Each route takes one lane of measured events, filters it, and fires fixtures with a movement rule. Every hit lands on the measured time of its event, not on an envelope.</p>
+    <div class="row" style="margin:8px 0 10px">
+      <label class="dim">Preset <select id="preset"></select></label>
+      <button id="addRoute">+ Route</button>
+      <button id="soloClear" title="Clear solo">Clear solo</button>
+    </div>
+    <div id="routes" class="routes"></div>
+    <details>
+      <summary>Save, share and export</summary>
+      <div class="row" style="margin-top:8px">
+        <input id="mixName" placeholder="Mix name" aria-label="Mix name">
+        <button id="mixSave">Save mix</button>
+        <select id="mixRecall" aria-label="Recall a saved mix"></select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="expRouting">Export routing JSON</button>
+        <label><button id="impBtn">Import routing</button><input id="impFile" type="file" accept=".json" hidden></label>
+        <button id="expCues">Export cue sheet CSV</button>
+      </div>
+    </details>
+    <details>
+      <summary>Step patterns (from the beat designer)</summary>
+      <p class="note">A 16-step pattern becomes its own event lane, on the same clock as the measured events. Use it for authored accents the analysis doesn't hear.</p>
+      <div class="row"><input id="patName" placeholder="Pattern name" aria-label="Pattern name"><select id="patLoad" aria-label="Load a pattern"></select></div>
+      <div id="steps" role="group" aria-label="Sixteen steps"></div>
+      <div class="row"><button id="patSave">Save as lane</button><button id="patFrom" title="Fill the steps from where the measured events land in the current bar range">Fill from measured lane</button><select id="patLane" aria-label="Lane to read"></select></div>
+    </details>
+    <p id="msg" role="status"></p>
+  </section>
+  </div>
+</main>
+<section class="grid2">
+  <div class="panel">
+    <h2>Cue sheet · next cues from the playhead</h2>
+    <table><thead><tr><th>Time</th><th>Bar.beat.16</th><th>Grid</th><th>Event</th><th>Fixtures</th></tr></thead><tbody id="cues"></tbody></table>
+  </div>
+  <div class="panel">
+    <h2>Timing check</h2>
+    <p class="note" id="clockNote"></p>
+    <table><thead><tr><th>Lane</th><th>Events</th><th>Median |offset|</th><th>Median offset</th><th>Source</th></tr></thead><tbody id="timing"></tbody></table>
+  </div>
+</section>
+<div id="tip"></div>
+<script>
+const MAP=/*__EVENT_MAP__*/null;
+/*__APP__*/
+</script>
+</body>
+</html>
